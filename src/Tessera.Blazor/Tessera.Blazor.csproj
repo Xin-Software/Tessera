@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- The terminal is a Blazor renderer and consumes the .NET 10 render batch format. -->
+    <NoWarn>$(NoWarn);BL0006</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Jint" Version="4.18.0" />
+    <ProjectReference Include="../Tessera.Html/Tessera.Html.csproj" />
+    <ProjectReference Include="../Tessera.Drivers.AnsiTerminal/Tessera.Drivers.AnsiTerminal.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,33 @@
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.AspNetCore.Components
+@inject IMeasurementSource Source
+@implements IDisposable
+
+<h1>Measurements dashboard</h1>
+<button @onclick="Toggle">@(paused ? "Resume" : "Pause")</button>
+<span>@(paused ? "Paused" : "Live")</span>
+<MeasurementCards Value="current" />
+<TemperatureChart Values="history" />
+<p>Tab selects the control. Enter toggles it. Esc exits.</p>
+
+@code {
+    private Measurement current = new(20, 50);
+    private readonly List<int> history = [20];
+    private bool paused;
+
+    protected override void OnInitialized() => Source.Changed += OnChanged;
+    private void Toggle() => paused = !paused;
+    private void OnChanged(Measurement value) => _ = InvokeAsync(() =>
+    {
+        if (paused) return;
+        current = value;
+        history.Add(value.Temperature);
+        if (history.Count > 8) history.RemoveAt(0);
+        StateHasChanged();
+    });
+    public void Dispose() => Source.Changed -= OnChanged;
+}
+<style>
+    button { color: black; background-color: white; }
+    button:focus { color: white; background-color: navy; }
+</style>

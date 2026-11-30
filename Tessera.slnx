@@ -1,0 +1,33 @@
+<Solution>
+  <Folder Name="/examples/">
+    <Project Path="examples/Tessera.Examples.Dashboard/Tessera.Examples.Dashboard.csproj" />
+    <Project Path="examples/Tessera.Examples.LogViewer/Tessera.Examples.LogViewer.csproj" />
+    <Project Path="examples/Tessera.Examples.FileExplorer/Tessera.Examples.FileExplorer.csproj" />
+    <Project Path="examples/Tessera.Examples.Performance/Tessera.Examples.Performance.csproj" />
+    <Project Path="examples/Tessera.Examples.BlazorPerformance/Tessera.Examples.BlazorPerformance.csproj" />
+  </Folder>
+  <Folder Name="/src/" />
+  <Folder Name="/tests/">
+    <Project Path="tests/Tessera.FileExplorer.Tests/Tessera.FileExplorer.Tests.csproj" />
+  </Folder>
+  <Project Path="examples/Tessera.Examples.BlazorCounter/Tessera.Examples.BlazorCounter.csproj" />
+  <Project Path="demos/Tessera.Demo.Desktui/Tessera.Demo.Desktui.csproj" />
+  <Project Path="demos/Tessera.Demos.Demo1/Tessera.Demos.Demo1.csproj" />
+  <Project Path="demos/Tessera.Demos.Matrix/Tessera.Demos.Matrix.csproj" />
+  <Project Path="demos/Tessera.Desktui/Tessera.Desktui.csproj" />
+  <Project Path="examples/Tessera.Examples.Blazor/Tessera.Examples.Blazor.csproj" />
+  <Project Path="demos/Tessera.Examples.Browser/Tessera.Examples.Browser.csproj" />
+  <Project Path="demos/Tessera.Examples.HtmlAnsiTerminal/Tessera.Examples.HtmlAnsiTerminal.csproj" />
+  <Project Path="examples/Tessera.Examples.JSInterop/Tessera.Examples.JSInterop.csproj" />
+  <Project Path="examples/Tessera.Examples.NativeCounter/Tessera.Examples.NativeCounter.csproj" />
+  <Project Path="src/Tessera.Blazor/Tessera.Blazor.csproj" />
+  <Project Path="src/Tessera.Core/Tessera.Core.csproj" />
+  <Project Path="src/Tessera.Css/Tessera.Css.csproj" />
+  <Project Path="src/Tessera.Drivers.Abstractions/Tessera.Drivers.Abstractions.csproj" />
+  <Project Path="src/Tessera.Drivers.AnsiTerminal/Tessera.Drivers.AnsiTerminal.csproj" />
+  <Project Path="src/Tessera.Html/Tessera.Html.csproj" />
+  <Project Path="tests/Tessera.Blazor.Tests/Tessera.Blazor.Tests.csproj" />
+  <Project Path="tests/Tessera.Core.Tests/Tessera.Core.Tests.csproj" />
+  <Project Path="tests/Tessera.Css.Tests/Tessera.Css.Tests.csproj" />
+  <Project Path="tests/Tessera.Html.Tests/Tessera.Html.Tests.csproj" />
+</Solution>

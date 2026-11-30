@@ -1,0 +1,36 @@
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Web
+@implements IDisposable
+
+<section @onkeydown="Reorder">
+    <button @onclick="Load">Load</button>
+    @foreach (var name in names)
+    {
+        <div @key="name">@name <input @bind="values[name]" @bind:event="oninput" /></div>
+    }
+    <p>@message</p>
+    <p>@values["First"] / @values["Second"]</p>
+    @((MarkupString)(names[0] == "First" ? "<span>Original</span>" : "<b>Moved</b><i>!</i>"))
+</section>
+
+@code {
+    [Parameter, EditorRequired] public TaskCompletionSource Gate { get; set; } = default!;
+    [Parameter, EditorRequired] public Action OnDisposed { get; set; } = default!;
+    private readonly string[] names = ["First", "Second"];
+    private readonly Dictionary<string, string> values = new() { ["First"] = "", ["Second"] = "" };
+    private string message = "Idle";
+
+    private void Reorder(KeyboardEventArgs ev)
+    {
+        if (ev.Key == "F2") Array.Reverse(names);
+    }
+
+    private async Task Load()
+    {
+        message = "Waiting";
+        await Gate.Task;
+        message = "Finished";
+    }
+
+    public void Dispose() => OnDisposed();
+}

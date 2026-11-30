@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../examples/Tessera.Examples.JSInterop/Tessera.Examples.JSInterop.csproj" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../examples/Tessera.Examples.Dashboard/Tessera.Examples.Dashboard.csproj" />
+    <ProjectReference Include="../../examples/Tessera.Examples.BlazorCounter/Tessera.Examples.BlazorCounter.csproj" />
+    <ProjectReference Include="../../demos/Tessera.Demo.Desktui/Tessera.Demo.Desktui.csproj" />
+    <ProjectReference Include="../../examples/Tessera.Examples.Blazor/Tessera.Examples.Blazor.csproj" />
+    <ProjectReference Include="../../examples/Tessera.Examples.LogViewer/Tessera.Examples.LogViewer.csproj" />
+  </ItemGroup>
+</Project>

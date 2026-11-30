@@ -1,0 +1,22 @@
+@using Microsoft.AspNetCore.Components.Web
+
+<style>
+    body { margin: 1px; }
+    h1 { color: cyan; }
+    button:focus { background-color: navy; color: white; }
+</style>
+
+<h1>Counter</h1>
+<p>Count: @count</p>
+<button @onclick="Increment">Increment</button>
+<button @onclick="Decrement">Decrement</button>
+<button @onclick="Reset">Reset</button>
+<p>Tab / Shift+Tab: focus</p>
+<p>Enter / Space: activate | Esc: exit</p>
+
+@code {
+    private int count;
+    private void Increment() => count++;
+    private void Decrement() => count--;
+    private void Reset() => count = 0;
+}

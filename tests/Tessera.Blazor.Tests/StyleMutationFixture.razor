@@ -1,0 +1,20 @@
+@using Microsoft.AspNetCore.Components.Web
+
+<style>
+    body { margin: 0; }
+    #label { color: blue; }
+    #probe + #label { color: red; }
+</style>
+
+<button autofocus @onclick="() => showProbe = !showProbe">Next</button>
+<div>
+    @if (showProbe)
+    {
+        <i id="probe"></i>
+    }
+    <span id="label">Label</span>
+</div>
+
+@code {
+    private bool showProbe;
+}

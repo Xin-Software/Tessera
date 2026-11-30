@@ -1,0 +1,12 @@
+<style>
+    body { margin: 8px; }
+    h1 { color: cyan; }
+    .task-row { display: flex; align-items: center; justify-content: space-between; }
+    button:focus, a:focus, input:focus { background-color: navy; color: white; }
+</style>
+
+<Router AppAssembly="typeof(App).Assembly">
+    <Found Context="route">
+        <RouteView RouteData="route" />
+    </Found>
+</Router>

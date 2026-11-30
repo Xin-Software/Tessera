@@ -1,0 +1,13 @@
+@using Microsoft.AspNetCore.Components
+
+<div class="row">
+    <span>Channel @Number</span>
+    <span class="value">Reading @((Tick + Number) % 100)</span>
+    <span>Nominal range</span>
+    <span>Reporting</span>
+</div>
+
+@code {
+    [Parameter] public int Number { get; set; }
+    [Parameter] public int Tick { get; set; }
+}

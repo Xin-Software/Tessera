@@ -1,0 +1,8 @@
+@using Microsoft.AspNetCore.Components
+<h2>Temperature chart</h2>
+<p>History: @string.Join(" ", Values)</p>
+<p>@string.Concat(Values.Select(Bar))</p>
+@code {
+    [Parameter] public IReadOnlyList<int> Values { get; set; } = [];
+    private static char Bar(int value) => "▁▂▃▄▅▆▇█"[Math.Clamp((value - 15) * 7 / 10, 0, 7)];
+}

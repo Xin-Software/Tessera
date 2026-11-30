@@ -1,0 +1,38 @@
+@page "/"
+@inject TaskList TasksForSession
+
+<h1>Tasks</h1>
+<form @onsubmit="Add" @onsubmit:preventDefault>
+    <input @ref="newTask" aria-label="New task" placeholder="New task" @bind="draft" @bind:event="oninput" />
+    <button type="submit">Add task</button>
+</form>
+@if (invalidTitle)
+{
+    <p>Enter a task title.</p>
+}
+
+@foreach (var item in TasksForSession.Items)
+{
+    <div class="task-row" @key="item"><span><input type="checkbox" @bind="item.Done" /> @item.Title</span><button @onclick="() => TasksForSession.Items.Remove(item)">Remove</button></div>
+}
+<p>@TasksForSession.CompletedCount of @TasksForSession.Items.Count complete</p>
+<a href="/about">About this app</a>
+
+@code {
+    private ElementReference newTask;
+    private string draft = "";
+    private bool invalidTitle;
+
+    private async Task Add()
+    {
+        if (string.IsNullOrWhiteSpace(draft))
+        {
+            invalidTitle = true;
+            return;
+        }
+        invalidTitle = false;
+        TasksForSession.Items.Add(new(draft.Trim()));
+        draft = "";
+        await newTask.FocusAsync();
+    }
+}

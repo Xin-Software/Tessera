@@ -1,0 +1,150 @@
+@inject Desktop Desk
+
+<p class="subtle" title="@Desk.DirectoryPath">@Location</p>
+<form @onsubmit="Go" @onsubmit:preventDefault>
+    <button type="button" @ref="up" @onkeydown="UpKey" @onclick="Parent">Up</button>
+    <button type="button" @onclick="Home">Home</button>
+    <input aria-label="Directory path" placeholder="Directory path" @bind="address" @bind:event="oninput" />
+    <button>Go</button>
+    <button type="button" @onclick="Refresh">Refresh</button>
+</form>
+@if (message.Length > 0) { <p class="status">@message</p> }
+<div class="list">
+    <p class="columns">@Row("Name", "Kind")</p>
+    @foreach (var entry in entries.Skip(Page * PageSize).Take(PageSize))
+    {
+        <button @key="entry.FullName" @ref="rowRefs[entry.FullName]" @onkeydown="key => Move(key, entry)" class="@(entry is DirectoryInfo ? "entry directory" : "entry")"
+                commandfor="@(entry is FileInfo ? "file-preview" : null)" command="@(entry is FileInfo ? "show-modal" : null)"
+                @onclick="() => OpenEntry(entry)">@Row((entry is DirectoryInfo ? "▸ " : "· ") + entry.Name, entry is DirectoryInfo ? "Folder" : "File")</button>
+    }
+    @if (entries.Count == 0 && message.Length == 0) { <p class="subtle">Empty directory</p> }
+</div>
+<p>
+    <button disabled="@(Page == 0)" @onclick="Previous">Previous</button>
+    <span>@(Page + 1)/@PageCount · @entries.Count @(entries.Count == 1 ? "entry" : "entries")</span>
+    <button disabled="@(Page + 1 == PageCount)" @onclick="Next">Next</button>
+</p>
+@if (Active)
+{
+    <dialog id="file-preview">
+        <h1>@previewName</h1>
+        @if (EditorApp is not null)
+        {
+            <button disabled="@(!canEdit)" commandfor="file-preview" command="close" autofocus @onclick="EditFileAsync">Edit in @EditorApp.Name</button>
+        }
+        <button commandfor="file-preview" command="close">Close preview</button>
+        <p class="subtle">@previewInfo</p>
+        <pre>@previewText</pre>
+    </dialog>
+}
+
+@code {
+    public static DesktopApp Registration { get; } = DesktopApp.Create<Files>("files", "Files", ConsoleKey.F1, "▃▃▃    \n███████\n▀▀▀▀▀▀▀");
+
+    [CascadingParameter] public AppWindow Window { get; set; }
+    private bool Active => Window.Active;
+    private int PageSize => Math.Clamp(Window.Bounds.Height - (Window.Columns < 65 ? 10 : 8), 1, 50);
+    private int Columns => Window.Columns;
+    private DesktopApp? EditorApp => Desk.Apps.FirstOrDefault(a => a.OpenTextFile is not null);
+    private async Task EditFileAsync()
+    {
+        if (EditorApp is not { } app) return;
+        Desk.Open(app);
+        await app.OpenTextFile!(Desk.Window(app), previewPath);
+    }
+    private string Location => Desk.DirectoryPath.Length <= Columns ? Desk.DirectoryPath :
+        "…" + string.Concat(Desk.DirectoryPath.EnumerateRunes().TakeLast(Columns - 1));
+    private string Row(string name, string kind)
+    {
+        int width = Columns < 35 ? Columns : Columns - 9;
+        string label = name.Length <= width ? name : string.Concat(name.EnumerateRunes().Take(width - 1)) + "…";
+        return Columns < 35 ? label : label.PadRight(width) + kind;
+    }
+    private List<FileSystemInfo> entries = [];
+    private string address = "", message = "", previewName = "", previewPath = "", previewInfo = "", previewText = "";
+    private readonly Dictionary<string, ElementReference> rowRefs = [];
+    private string? focusAfterRender;
+    private ElementReference up;
+    private bool focusUp;
+    private void UpKey(KeyboardEventArgs key) { if (key.Key == "Backspace") Parent(); }
+    private bool wasActive;
+    private bool canEdit;
+    private int first, previewVersion;
+    private int PageCount => Math.Max(1, (entries.Count + PageSize - 1) / PageSize);
+    private int Page => Math.Min(first / PageSize, PageCount - 1);
+    private void Previous() => first = (Page - 1) * PageSize;
+    private void Next() => first = (Page + 1) * PageSize;
+    protected override void OnInitialized() => Refresh();
+    protected override void OnParametersSet()
+    {
+        if (Active && !wasActive)
+        {
+            focusAfterRender = entries.ElementAtOrDefault(Page * PageSize)?.FullName;
+            focusUp = entries.Count == 0;
+        }
+        wasActive = Active;
+    }
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Active && focusUp)
+        {
+            focusUp = false;
+            await up.FocusAsync();
+        }
+        if (focusAfterRender is not { } path) return;
+        focusAfterRender = null;
+        if (Active && rowRefs.TryGetValue(path, out var row)) await row.FocusAsync();
+    }
+
+    private void Move(KeyboardEventArgs key, FileSystemInfo entry)
+    {
+        if (key.Key == "Backspace") { Parent(); return; }
+        if (key.Key is not ("ArrowDown" or "ArrowUp")) return;
+        int index = Math.Clamp(entries.IndexOf(entry) + (key.Key == "ArrowUp" ? -1 : 1), 0, entries.Count - 1);
+        first = index / PageSize * PageSize;
+        focusAfterRender = entries[index].FullName;
+    }
+    private void Refresh() => Browse(Desk.DirectoryPath);
+    private void Parent() => Browse(Directory.GetParent(Desk.DirectoryPath)?.FullName ?? Desk.DirectoryPath);
+    private void Home() => Browse(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+    private void Go() => Browse(address);
+
+    private void Browse(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return;
+        try
+        {
+            if (path == "~" || path.StartsWith("~/", StringComparison.Ordinal))
+                path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), path.Length > 2 ? path[2..] : "");
+            var folder = new DirectoryInfo(Path.GetFullPath(path, Desk.DirectoryPath));
+            var listing = folder.EnumerateFileSystemInfos().OrderBy(item => item is FileInfo)
+                .ThenBy(item => item.Name, StringComparer.OrdinalIgnoreCase).ToList();
+            if (folder.FullName != Desk.DirectoryPath)
+            {
+                int previous = listing.FindIndex(entry => entry.FullName == Desk.DirectoryPath);
+                first = Math.Max(0, previous) / PageSize * PageSize;
+                focusAfterRender = listing.ElementAtOrDefault(Math.Max(0, previous))?.FullName;
+                focusUp = listing.Count == 0;
+                rowRefs.Clear();
+            }
+            (Desk.DirectoryPath, entries, message, address) = (folder.FullName, listing, "", "");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            message = ex.Message;
+        }
+    }
+
+    private async Task OpenEntry(FileSystemInfo entry)
+    {
+        if (entry is DirectoryInfo) { Browse(entry.FullName); return; }
+        int version = ++previewVersion;
+        previewName = entry.Name;
+        previewPath = entry.FullName;
+        canEdit = true;
+        previewInfo = "Reading…";
+        previewText = "";
+        var result = await FilePreview.ReadAsync((FileInfo)entry);
+        if (version == previewVersion) (previewInfo, previewText, canEdit) = result;
+    }
+}

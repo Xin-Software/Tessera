@@ -1,0 +1,37 @@
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
+
+<style>
+    body, p { margin: 0; }
+</style>
+
+<button autofocus @onclick="() => updates++">Next</button>
+<p>Updates: @updates</p>
+@if (updates == 1)
+{
+    @("Additional text")
+}
+<div id="gallery">
+    @if (updates < 3)
+    {
+        <img id="swatch" src="@(updates < 2 ? FirstSource : SecondSource)" alt="Image fallback" />
+    }
+    else if (updates == 4)
+    {
+        @((MarkupString)$"<img id='swatch' src='{FirstSource}' alt='Image fallback'>")
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string FirstSource { get; set; } = null!;
+    [Parameter, EditorRequired] public string SecondSource { get; set; } = null!;
+    [Parameter] public Action<IJSRuntime>? Ready { get; set; }
+    private int updates;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender) Ready?.Invoke(JS);
+    }
+}

@@ -1,0 +1,20 @@
+@using Microsoft.AspNetCore.Components.Forms
+
+<EditForm Model="model" OnValidSubmit="Save">
+    <InputText @bind-Value="model.Title" />
+    <InputCheckbox @bind-Value="model.Done" />
+    <button type="submit">Save</button>
+</EditForm>
+<p>@saved</p>
+
+@code {
+    private readonly Entry model = new();
+    private string saved = "";
+    private void Save() => saved = $"{model.Title} is {(model.Done ? "done" : "open")}";
+
+    private sealed class Entry
+    {
+        public string Title { get; set; } = "";
+        public bool Done { get; set; }
+    }
+}

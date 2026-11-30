@@ -1,0 +1,133 @@
+<style>
+    .paper { background:#e4e6dc; color:#263847; }
+    .paper:focus .edit-cursor { background:#286875; color:#ffffff; }
+    .paper .selection { background:#9dbaca; color:#182e3e; }
+</style>
+@implements IDisposable
+@inject Desktop Desk
+
+<p class="columns" title="@Editor.Path">@Title @(Editor.Dirty ? "· Modified" : "")</p>
+@if (Editor.Prompt == EditorPrompt.Name)
+{
+    <p class="subtle">Folder: @(Editor.Path is null ? Desk.DirectoryPath : Path.GetDirectoryName(Editor.Path))</p>
+    <form @onsubmit="SaveNamed" @onsubmit:preventDefault>
+        <label>Save to <input placeholder="File name" @ref="promptFocus" @bind="Editor.Destination" @bind:event="oninput" /></label>
+        <button>Save file</button>
+        <button type="button" @onclick="Editor.Cancel">Cancel</button>
+    </form>
+}
+else if (Editor.Prompt == EditorPrompt.Discard)
+{
+    <p>Discard unsaved changes to open @Editor.NextDocument?</p>
+    <button @ref="promptFocus" @onclick="Editor.Cancel">Keep editing</button>
+    <button class="danger" @onclick="Editor.OpenPendingAsync">Discard and continue</button>
+}
+else
+{
+    <pre class="paper" @ref="paper" tabindex="0" role="textbox" aria-label="File contents" aria-multiline="true"
+         @onkeydown="Type" @onkeydown:preventDefault>@for (int i = 0; i < Rows; i++)
+        {
+            if (i > 0) { @("\n") }
+            if (top + i < Buffer.LineCount)
+            {
+                foreach (var part in Buffer.VisibleLine(top + i, left, Columns))
+                {
+                    <span class="@part.Style">@part.Text</span>
+                }
+            }
+        }</pre>
+    <p><button @ref="save" disabled="@Editor.Busy" @onclick="Save">Save</button>
+        <button disabled="@Editor.Busy" @onclick="Editor.AskName">Save as…</button>
+        <button @ref="newButton" disabled="@Editor.Busy" @onclick="() => Editor.RequestDocumentAsync(null)">New</button>
+        <span class="subtle">Ln @(Buffer.Line + 1), Col @(Buffer.Column + 1)</span></p>
+}
+@if (Editor.Status.Length > 0) { <p class="status">@Editor.Status</p> }
+
+@code {
+    public static DesktopApp Registration { get; } = DesktopApp.Create<Notepad>("notepad", "Notepad", ConsoleKey.F7, "┌────┐ \n│═══ │ \n└────┘ ", () => new NotepadState(),
+        (window, path) => ((NotepadState)window.Runtime!).RequestDocumentAsync(path));
+
+    [CascadingParameter] public AppWindow Window { get; set; }
+    private bool Active => Window.Active;
+    private int Rows => Math.Max(1, Window.Bounds.Height - 8);
+    private int Columns => Window.Columns;
+    private NotepadState Editor => (NotepadState)Window.Runtime!;
+    private TextBuffer Buffer => Editor.Buffer;
+    private string Title => Editor.Path is null ? "Untitled" : Path.GetFileName(Editor.Path);
+    private ElementReference paper, save, newButton, promptFocus;
+    private int top, left;
+    private bool wasActive, requestFocus;
+    private EditorPrompt previousPrompt;
+    private bool wasBusy;
+
+    protected override void OnInitialized() => Editor.Changed += Changed;
+    protected override void OnParametersSet()
+    {
+        requestFocus |= Active && !wasActive;
+        wasActive = Active;
+        Reveal();
+    }
+
+    private void Changed() => _ = InvokeAsync(() =>
+    {
+        requestFocus |= Active && (previousPrompt != Editor.Prompt || wasBusy && !Editor.Busy);
+        previousPrompt = Editor.Prompt;
+        wasBusy = Editor.Busy;
+        Reveal();
+        StateHasChanged();
+    });
+
+    private void Reveal()
+    {
+        top = Math.Clamp(top, Math.Max(0, Buffer.Line - Rows + 1), Buffer.Line);
+        left = Math.Clamp(left, Math.Max(0, Buffer.Column - Columns + 1), Buffer.Column);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!Active || !requestFocus || Editor.Busy) return;
+        requestFocus = false;
+        await (Editor.Prompt == EditorPrompt.None ? paper : promptFocus).FocusAsync();
+    }
+
+    private Task Save() => Editor.SaveAsync(Desk.DirectoryPath);
+    private Task SaveNamed() => Editor.SaveAsync(Desk.DirectoryPath, chooseName: true);
+
+    private async Task Type(KeyboardEventArgs ev)
+    {
+        if (Editor.Busy || ev.AltKey || ev.MetaKey) return;
+        string key = ev.Key;
+        if (ev.CtrlKey)
+        {
+            switch (key.ToUpperInvariant())
+            {
+                case "S": await Save(); return;
+                case "A": Buffer.SelectAll(); break;
+                case "Z" when ev.ShiftKey: case "Y": Buffer.Redo(); break;
+                case "Z": Buffer.Undo(); break;
+                case "HOME": case "END": Buffer.Move(key, ev.ShiftKey, true, Rows); break;
+                default: return;
+            }
+        }
+        else
+        {
+            switch (key)
+            {
+                case "Tab": await (ev.ShiftKey ? newButton : save).FocusAsync(); return;
+                case "Enter": Buffer.InsertNewline(); break;
+                case "Backspace": case "Delete": Buffer.Delete(key == "Backspace"); break;
+                case "ArrowLeft": case "ArrowRight": case "ArrowUp": case "ArrowDown":
+                case "Home": case "End": case "PageUp": case "PageDown":
+                    Buffer.Move(key, ev.ShiftKey, false, Rows); break;
+                default:
+                    if (key.Length != 1 || char.IsControl(key[0])) return;
+                    Buffer.Insert(key);
+                    break;
+            }
+        }
+        Editor.Status = "";
+        Reveal();
+    }
+
+    public void Dispose() => Editor.Changed -= Changed;
+}

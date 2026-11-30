@@ -1,0 +1,38 @@
+@inject MudAssets MudResources
+@inject Microsoft.JSInterop.IJSRuntime JavaScript
+
+@((MarkupString)$"<style>{MudResources.Css}</style>")
+<MudThemeProvider />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<MudText Typo="Typo.h4">MudBlazor experiment</MudText>
+<MudText>Testing MudBlazor components in a Tessera terminal.</MudText>
+<MudTextField T="string" Label="Your name" @bind-Value="name" />
+<MudCheckBox T="bool" @bind-Value="enabled" Label="Enable greeting" />
+<MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Increment">Count: @count</MudButton>
+<MudText>@(enabled ? $"Hello, {name}!" : "Enable the greeting to see a message.")</MudText>
+<MudText>JavaScript: @MudResources.ScriptStatus</MudText>
+
+@code {
+    private int count;
+    private string name = "Tessera";
+    private bool enabled;
+    private void Increment() => count++;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            await JavaScript.InvokeAsync<Microsoft.JSInterop.IJSObjectReference>("import", new object?[] { "./mudblazor.js" });
+            MudResources.ScriptStatus = "loaded";
+        }
+        catch (Microsoft.JSInterop.JSException ex)
+        {
+            MudResources.ScriptStatus = $"failed: {ex.Message}";
+        }
+        StateHasChanged();
+    }
+}

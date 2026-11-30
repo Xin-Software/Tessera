@@ -1,0 +1,75 @@
+@implements IDisposable
+
+<style>
+    body { margin: 0; }
+    h1 { color: cyan; }
+    button { color: black; }
+    button:focus, input:focus { background-color: navy; color: white; }
+</style>
+<h1>Log viewer</h1>
+<div><button @onclick="Generate">Generate</button> <button @onclick="NextSeverity">Severity: @severity</button></div>
+<div>Text: <input value="@filter" @oninput="FilterChanged" /></div>
+<div><button @onclick="Older">Older</button> <button @onclick="Newer">Newer</button> @position</div>
+@foreach (var entry in VisibleEntries)
+{
+    <div @key="entry.Number">@entry.Number @entry.Severity: @entry.Message</div>
+}
+
+@code {
+    [Parameter] public bool AutomaticGeneration { get; set; } = true;
+    private const int HistoryLimit = 100;
+    private const int PageSize = 4;
+    private readonly List<Entry> entries = new();
+    private readonly CancellationTokenSource stopped = new();
+    private string severity = "All";
+    private string filter = "";
+    private int offset;
+    private int count;
+    private string position => $"{entries.Count} stored (limit {HistoryLimit})";
+    private IEnumerable<Entry> MatchingEntries => entries.Where(e =>
+        (severity == "All" || e.Severity == severity) &&
+        e.Message.Contains(filter, StringComparison.OrdinalIgnoreCase));
+    private IEnumerable<Entry> VisibleEntries => MatchingEntries.Reverse().Skip(offset).Take(PageSize);
+
+    protected override void OnInitialized()
+    {
+        if (AutomaticGeneration) _ = GeneratePeriodically();
+    }
+
+    private async Task GeneratePeriodically()
+    {
+        try
+        {
+            using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+            while (await timer.WaitForNextTickAsync(stopped.Token))
+                await InvokeAsync(() => { Generate(); StateHasChanged(); });
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private void Generate()
+    {
+        count++;
+        var (level, message) = (count % 3) switch
+        {
+            1 => ("Info", "Request completed"),
+            2 => ("Warning", "Queue growing"),
+            _ => ("Error", "Connection failed")
+        };
+        entries.Add(new Entry(count, level, message));
+        if (entries.Count > HistoryLimit) entries.RemoveAt(0);
+        offset = Math.Min(offset, Math.Max(0, MatchingEntries.Count() - PageSize));
+    }
+
+    private void NextSeverity()
+    {
+        severity = severity switch { "All" => "Info", "Info" => "Warning", "Warning" => "Error", _ => "All" };
+        offset = 0;
+    }
+
+    private void FilterChanged(ChangeEventArgs args) { filter = args.Value?.ToString() ?? ""; offset = 0; }
+    private void Older() => offset = Math.Min(offset + PageSize, Math.Max(0, MatchingEntries.Count() - PageSize));
+    private void Newer() => offset = Math.Max(0, offset - PageSize);
+    public void Dispose() { stopped.Cancel(); stopped.Dispose(); }
+    private sealed record Entry(int Number, string Severity, string Message);
+}

@@ -1,0 +1,42 @@
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<button @onclick="Run">Run</button>
+@if (showField)
+{
+    <input @ref="field" id="field" @bind="typed" @bind:event="oninput" />
+}
+<button @onclick="() => showField = false">Remove input</button>
+<div id="output"></div>
+<dialog id="dialog"><button>Review changes</button></dialog>
+<p>@summary</p>
+<p>Typed: @typed</p>
+
+@code {
+    [Parameter] public Action<IJSRuntime, ElementReference>? Ready { get; set; }
+    private bool showField = true;
+    private ElementReference field;
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender) Ready?.Invoke(JS, field);
+    }
+    private IJSObjectReference? module;
+    private string? summary, typed;
+
+    private async Task Run()
+    {
+        module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./fixture.js");
+        await field.FocusAsync();
+        var result = await module.InvokeAsync<Result>("report", field, new { Message = "ready" });
+        summary = $"{result.Calls} calls, focused {result.Focused}";
+    }
+
+    public sealed record Result(int Calls, bool Focused);
+    public async ValueTask DisposeAsync()
+    {
+        if (module is not null) await module.DisposeAsync();
+    }
+}

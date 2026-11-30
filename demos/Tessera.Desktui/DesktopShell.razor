@@ -1,0 +1,174 @@
+@implements IDisposable
+@inject Desktop Desk
+
+<style>
+    * { margin:0; padding:0; border:none; }
+    body { background:#263858; color:#e9efed; }
+    pre { white-space:pre; }
+    button { display:inline-block; color:#e1e9e9; background:#34505d; padding:0 8px; }
+    button:disabled { color:#80979d; background:#293e49; }
+    input { color:#fff4ce; background:#354a56; }
+    .wallpaper { position:fixed; top:0; left:0; width:100%; height:100%; z-index:-1; }
+    .panel, .taskbar { position:fixed; left:0; right:0; padding:0 8px; background:#d5ddd9; color:#233841; z-index:30; }
+    .panel { top:0; }
+    .host, .quit { position:fixed; right:8px; color:#314850; background:#d5ddd9; z-index:31; }
+    .host { top:0; }
+    .quit, .taskbar { bottom:0; }
+    .taskbar button { color:#30454b; background:#c3cecb; }
+    .taskbar .current { color:#ffedb7; background:#294453; }
+    .shortcuts { position:fixed; top:32px; left:8px; z-index:2; }
+    .shortcut { display:block; width:104px; margin-bottom:16px; padding:0; text-align:center; background:transparent; }
+    .icon { white-space:pre; text-align:center; }
+    .shortcut:nth-child(4n+1) .icon { color:#ffcd83; }
+    .shortcut:nth-child(4n+2) .icon { color:#8adac4; }
+    .shortcut:nth-child(4n+3) .icon { color:#d6c3ff; }
+    .shortcut:nth-child(4n) .icon { color:#f4d8b4; }
+    .caption { color:#f5f0de; background:#293b51; padding:0; }
+    .shortcuts.small { top:16px; }
+    .horizontal { display:flex; width:100%; }
+    .horizontal .shortcut, .small .shortcut { margin:0; }
+    .small .icon { display:none; }
+    .quit-dialog { position:fixed; top:16px; left:0; right:0; z-index:32; background:#2d4753; color:#eff3e9; padding:16px; }
+    .window { position:fixed; z-index:10; box-sizing:border-box; background:#203441; border:1px solid #91a5a9; }
+    .front { border-color:#e8d4ac; }
+    .titlebar { display:flex; justify-content:space-between; color:#b2c4c7; background:#354955; padding:0 8px; }
+    .front .titlebar { background:#bcd3cf; color:#203945; }
+    .titlebar button { padding:0 8px; background:#90b3b2; color:#213942; }
+    .content { padding:0 8px; }
+    .subtle { color:#acc5ca; }
+    .status, .danger { color:#ffc893; }
+    .list { margin:0; }
+    .columns { white-space:pre; color:#c3d1d0; background:#324a56; }
+    .entry { white-space:pre; display:block; padding:0; color:#e0e6e5; background:transparent; }
+    .directory { color:#f0ce8a; }
+    dialog { width:75%; padding:16px; color:#eff3e9; background:#2d4753; border:1px solid #edd9b6; }
+</style>
+
+@if (Desk.Active is null)
+{
+    <Wallpaper Width="@Desk.Width" Height="@Desk.Height" />
+}
+<header class="panel"><strong>▦ Desktui</strong>  /  @(Desk.Active?.Name ?? "Desktop")</header>
+@if (Desk.Width >= 45)
+{
+    <span class="host">@(Desk.Active is not null && Desk.Opened.Count > 1
+        ? (Desk.Width >= 70 ? "F8 Next tile · Shift+F8 Swap" : "F8 Next tile") : Environment.MachineName)</span>
+}
+<nav class="@ShortcutClass" hidden="@(Desk.Active is not null)" inert="@(Desk.Active is not null)">
+    @if (Desk.Apps.Count == 0) { <p>No apps registered.</p> }
+    @foreach (var app in LauncherPage)
+    {
+        <div @key="app" class="shortcut" @onclick="() => Desk.Open(app)">
+            <pre class="icon" aria-hidden="true">@app.Icon</pre>
+            <button class="caption" @ref="icons[app]" @onkeydown="key => SelectIcon(key, app)">@app.Caption</button>
+        </div>
+    }
+    @if (Desk.Apps.Count > IconsPerPage)
+    {
+        <button @onclick="NextPage">More apps</button>
+    }
+</nav>
+<main inert="@Desk.ConfirmingQuit">
+    @foreach (var app in Desk.Opened)
+    {
+        var window = Desk.Window(app);
+        <section @key="app" hidden="@(!window.Visible)" inert="@(!window.Active)" tabindex="-1" @ref="frames[app]"
+                 class="window @(window.Active ? "front" : "")" style="@window.Bounds.Style">
+            <div class="titlebar">
+                <strong>▣ @app.Name</strong>
+                @if (window.Active)
+                {
+                    <div>
+                        <button aria-label="Minimize window" title="Minimize (F6)" @onclick="Desk.Minimize">─ F6</button>
+                        @if (!Desk.Compact)
+                        {
+                            <button aria-label="Change window size" title="Maximize or restore (F5)" @onclick="Desk.ToggleSize">@(Desk.Maximized(app) ? "▣ F5" : "□ F5")</button>
+                        }
+                    </div>
+                }
+            </div>
+            <div class="content">
+                <CascadingValue Value="@window"><DynamicComponent Type="@app.View" /></CascadingValue>
+            </div>
+        </section>
+    }
+</main>
+<nav class="taskbar" inert="@Desk.ConfirmingQuit">
+    <button class="@(Desk.Active is null ? "current" : "")" @onclick="Desk.ShowLauncher">◆ F4 Desktop</button>
+    @foreach (var app in Desk.Opened)
+    {
+        <button class="@(Desk.Active == app ? "current" : "")" title="@app.Name" @onclick="() => Desk.Open(app)">@(Desk.Width >= 78 ? app.Caption : app.Shortcut?.ToString() ?? app.Name)</button>
+    }
+</nav>
+@if (Desk.Width >= 42) { <span class="quit">F10 Quit</span> }
+@if (Desk.ConfirmingQuit)
+{
+    <aside class="quit-dialog" role="alertdialog">
+        <p>Quit Desktui and discard unsaved changes?</p>
+        @foreach (var warning in Desk.QuitWarnings) { <p>@warning</p> }
+        <button @ref="keepEditing" @onclick="Desk.CancelQuit">Keep editing</button>
+        <button class="danger" @onclick="Desk.ConfirmQuit">Discard and quit</button>
+    </aside>
+}
+
+@code {
+    private readonly Dictionary<DesktopApp, ElementReference> icons = [], frames = [];
+    private ElementReference keepEditing;
+    private int selected;
+    private bool focusIcon = true, focusPrompt, focusWindow;
+    private DesktopApp? previous;
+    private bool wasConfirming;
+    private int IconsPerPage => Desk.Height >= 22 ? Math.Max(1, (Desk.Height - 4) / 5) :
+        Desk.Width >= 54 && Desk.Height >= 8 ? Math.Max(1, (Desk.Width - 12) / 13) : Math.Max(1, Desk.Height - 4);
+    private IEnumerable<DesktopApp> LauncherPage => Desk.Apps.Skip(selected / IconsPerPage * IconsPerPage).Take(IconsPerPage);
+    private string ShortcutClass => Desk.Height >= 22 ? "shortcuts" :
+        Desk.Width >= 54 && Desk.Height >= 8 ? "shortcuts horizontal" : "shortcuts small";
+
+    private void SelectIcon(KeyboardEventArgs key, DesktopApp app)
+    {
+        int move = key.Key switch { "ArrowDown" or "ArrowRight" => 1, "ArrowUp" or "ArrowLeft" => -1, _ => 0 };
+        if (move == 0) return;
+        selected = (AppIndex(app) + move + Desk.Apps.Count) % Desk.Apps.Count;
+        focusIcon = true;
+    }
+    private int AppIndex(DesktopApp app) => Desk.Apps.ToList().IndexOf(app);
+    private void NextPage()
+    {
+        selected = (selected / IconsPerPage + 1) * IconsPerPage;
+        if (selected >= Desk.Apps.Count) selected = 0;
+        focusIcon = true;
+    }
+    protected override void OnInitialized() => Desk.Changed += OnChanged;
+    private void OnChanged() => _ = InvokeAsync(() =>
+    {
+        if (Desk.Active is null && previous is not null)
+        {
+            selected = AppIndex(previous);
+            focusIcon = true;
+        }
+        focusPrompt |= Desk.ConfirmingQuit && !wasConfirming;
+        focusWindow |= Desk.Active is not null && (previous != Desk.Active || wasConfirming && !Desk.ConfirmingQuit);
+        wasConfirming = Desk.ConfirmingQuit;
+        previous = Desk.Active;
+        StateHasChanged();
+    });
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusPrompt && Desk.ConfirmingQuit)
+        {
+            focusPrompt = false;
+            await keepEditing.FocusAsync();
+        }
+        else if (focusWindow && Desk.Active is { } app && !Desk.ConfirmingQuit)
+        {
+            focusWindow = false;
+            await frames[app].FocusAsync();
+        }
+        else if (focusIcon && Desk.Active is null && Desk.Apps.Count > 0)
+        {
+            focusIcon = false;
+            await icons[Desk.Apps[selected]].FocusAsync();
+        }
+    }
+    public void Dispose() => Desk.Changed -= OnChanged;
+}

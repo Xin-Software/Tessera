@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Modal dialog</title>
+  <style>
+    body { margin: 0; padding: 16px; color: #e7edf6; background: #192435 }
+    h1 { color: #80d7c7 }
+    .status { position: fixed; top: 0; right: 0; z-index: 2; background: #304a62 }
+    dialog { width: 240px; background: #29394d; color: #ffffff }
+    dialog h2 { margin: 0 }
+  </style>
+</head>
+<body>
+  <h1>Notebook settings</h1>
+  <span class="status">Local notebook</span>
+  <button commandfor="settings" command="show-modal">Open settings</button>
+  <dialog id="settings">
+    <h2>Display settings</h2>
+    <form method="dialog">
+      <label><input type="checkbox" autofocus> Compact rows</label>
+      <button value="done">Done</button>
+    </form>
+  </dialog>
+</body>
+</html>

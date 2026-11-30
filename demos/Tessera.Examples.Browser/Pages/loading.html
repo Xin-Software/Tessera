@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Loading indicator</title>
+  <style>
+    body { margin: 0; padding: 16px; background-color: #13222c; color: #e9f2ee; }
+    h1 { margin: 0 0 16px; }
+    .track { display: flex; gap: 8px; margin-top: 16px; }
+    .track span {
+      width: 16px;
+      height: 16px;
+      background-color: #345463;
+      animation: pulse 1.6s linear infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { background-color: #8ff5c7; }
+      40%, 75% { background-color: #345463; }
+    }
+    .track span:nth-child(2) { animation-delay: -1.4s; }
+    .track span:nth-child(3) { animation-delay: -1.2s; }
+    .track span:nth-child(4) { animation-delay: -1s; }
+    .track span:nth-child(5) { animation-delay: -0.8s; }
+    .track span:nth-child(6) { animation-delay: -0.6s; }
+    .track span:nth-child(7) { animation-delay: -0.4s; }
+    .track span:nth-child(8) { animation-delay: -0.2s; }
+    #pause:checked ~ .track span { animation-play-state: paused; }
+  </style>
+</head>
+<body>
+  <h1>Loading…</h1>
+  <input id="pause" type="checkbox"> <label for="pause">Pause animation</label>
+  <div class="track" role="progressbar" aria-label="Loading">
+    <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+  </div>
+</body>
+</html>

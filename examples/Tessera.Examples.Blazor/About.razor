@@ -1,0 +1,8 @@
+@page "/about"
+@inject TaskList TasksForSession
+
+<h1>About this app</h1>
+<p>The task list lives in this terminal session.</p>
+<p>@TasksForSession.CompletedCount of @TasksForSession.Items.Count complete</p>
+<p>Tab moves focus. Enter submits a task. Space toggles a checkbox. Esc exits.</p>
+<a href="/">Back to tasks</a>

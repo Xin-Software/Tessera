@@ -1,0 +1,12 @@
+<style>
+    .caret { color:#203441; background:#bce6d6; }
+</style>
+@if (Shell.Status.Length > 0) { <p class="status">@Shell.Status</p> }
+<pre>@Shell.Screen.Before<span class="caret">@Shell.Screen.Cursor</span>@Shell.Screen.After</pre>
+
+@code {
+    public static DesktopApp Registration { get; } = DesktopApp.Create<Terminal>("terminal", "Terminal", ConsoleKey.F3, "┌─────┐\n│ >_  │\n└─────┘", () => new TerminalRuntime());
+
+    [CascadingParameter] public AppWindow Window { get; set; }
+    private TerminalRuntime Shell => (TerminalRuntime)Window.Runtime!;
+}

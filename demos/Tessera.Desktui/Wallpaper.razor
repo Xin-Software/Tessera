@@ -1,0 +1,68 @@
+@using System.Text
+
+<pre aria-hidden="true" class="wallpaper">@art</pre>
+
+@code {
+    [Parameter] public int Width { get; set; }
+    [Parameter] public int Height { get; set; }
+    private MarkupString art;
+    private (int, int) size;
+
+    // Each glyph carries two landscape pixels. Group equal neighbours into a single CSS span.
+    private static readonly string[] Colors = ["#263858", "#34486a", "#ecb77d", "#ffe1a2", "#76849b", "#99a1aa",
+        "#f3d5ac", "#496779", "#527d82", "#294e5d", "#193b48"];
+    private static readonly double[] Peaks = [.56,.52,.61,.65,.60,.55,.58,.49,.38,.51,.44,.28,.41,.52,.46,.54,.57];
+    private static readonly double[] Foothills = [.64,.58,.56,.61,.65,.63,.67,.73,.75,.71,.66,.68,.61,.56,.51,.53,.49];
+    private static readonly double[] Shore = [.78,.73,.82,.80,.88,.86,.81,.85,.80,.76,.73,.74,.67,.71,.68,.60,.64];
+    private static double Ridge(double[] heights, double x)
+    {
+        double p = x * (heights.Length - 1);
+        int i = Math.Min((int)p, heights.Length - 2);
+        return heights[i] + (p - i) * (heights[i + 1] - heights[i]);
+    }
+
+    private int Pixel(int col, int line)
+    {
+        double x = (col + .5) / Width, y = (line + .5) / (2 * Height);
+        if (y > Ridge(Shore, x)) return 10;
+        // Evergreen silhouettes on the near ridge.
+        int tree = (int)(x * 25);
+        double center = (tree + .5) / 25, ground = Ridge(Shore, center) + .02;
+        double h = .04 + (tree * 13 % 7) * .021;
+        double t = (y - ground + h) / h;
+        if (t is >= 0 and <= 1 && Math.Abs(center - x) < h * (.13 * t + .055 * (t * 3 % 1)))
+            return 10;
+        if (y > Ridge(Foothills, x)) return x + .85 * y > 1.25 ? 9 : 8;
+        double crest = Ridge(Peaks, x);
+        if (y > crest)
+        {
+            if (crest < .48 && y < crest + .047 + .018 * Math.Sin(82 * x)) return 6;
+            return Peaks[Math.Min(16, (int)(x * 16) + 1)] < crest ? 5 : 4;
+        }
+        double dx = (x - .72) * Width, dy = (y - .28) * Height * 2;
+        double radius = Math.Min(Width * .12, Height * .29);
+        if (dx * dx + dy * dy < radius * radius) return y < .28 ? 3 : 2;
+        return y > .32 ? 1 : 0;
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (size == (Width, Height)) return;
+        size = (Width, Height);
+        var markup = new StringBuilder();
+        for (int y = 0; y < Height; y++)
+        {
+            for (int x = 0; x < Width;)
+            {
+                int top = Pixel(x, y * 2), bottom = Pixel(x, y * 2 + 1);
+                int end = x + 1;
+                while (end < Width && Pixel(end, y * 2) == top && Pixel(end, y * 2 + 1) == bottom) end++;
+                markup.Append("<span style='color:").Append(Colors[top]).Append(";background-color:")
+                    .Append(Colors[bottom]).Append("'>").Append(top == bottom ? '█' : '▀', end - x).Append("</span>");
+                x = end;
+            }
+            if (y + 1 < Height) markup.Append('\n');
+        }
+        art = new MarkupString(markup.ToString());
+    }
+}

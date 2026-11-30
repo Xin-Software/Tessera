@@ -1,0 +1,24 @@
+@using Microsoft.AspNetCore.Components.Web
+
+<style>
+    body { margin: 0; color: white; background-color: black; }
+    button:focus { color: cyan; }
+    .row { display: flex; height: 16px; }
+    .row span { width: 144px; }
+    .row:nth-child(even) { background-color: #18243a; }
+    .value { color: cyan; }
+</style>
+
+<button autofocus @onclick="Advance">Tick @tick</button>
+<section>
+    @for (var row = 0; row < 80; row++)
+    {
+        <StressRow @key="row" Number="row" Tick="tick" />
+    }
+</section>
+
+@code {
+    private int tick;
+
+    private void Advance() => tick++;
+}

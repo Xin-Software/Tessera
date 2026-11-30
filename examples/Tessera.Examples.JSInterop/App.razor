@@ -1,0 +1,81 @@
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
+
+<style>
+    body { margin: 8px; }
+    h1 { color: cyan; }
+    .swatch { width: 240px; padding: 16px; background-color: #303440; }
+    .error { color: salmon; }
+</style>
+
+<h1>Color palette builder</h1>
+<p>Enter a hex color and press Enter to add it.</p>
+<form @onsubmit="AddAsync" @onsubmit:preventDefault>
+    <input @ref="field" aria-label="Hex color" placeholder="#336699" />
+    <button type="submit">Add color</button>
+</form>
+@if (invalid)
+{
+    <p class="error">Use 3 or 6 hex digits (0-9, A-F).</p>
+}
+<h2>Selected color</h2>
+<div class="swatch" @ref="preview">No color selected</div>
+@if (selected is not null)
+{
+    <p>RGB: @selected.Red, @selected.Green, @selected.Blue</p>
+}
+<h2>Palette</h2>
+@foreach (var entry in colors)
+{
+    <div @key="entry">
+        <button type="button" @onclick="() => SelectAsync(entry)">@entry.Hex</button>
+        <button type="button" @onclick="() => RemoveAsync(entry)">Remove @entry.Hex</button>
+    </div>
+}
+<p>Tab moves focus. Esc exits.</p>
+
+@code {
+    private ElementReference field, preview;
+    private readonly List<Color> colors = [];
+    private Color? selected;
+    private bool invalid;
+
+    private async Task AddAsync()
+    {
+        await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./swatch.js");
+        var result = await module.InvokeAsync<Color?>("paintSwatch", field, preview);
+        invalid = result is null;
+        if (result is null) return;
+        colors.Add(result);
+        selected = result;
+    }
+
+    private async Task SelectAsync(Color color)
+    {
+        await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./swatch.js");
+        await module.InvokeAsync<Color>("paintColor", color.Hex, preview);
+        selected = color;
+        invalid = false;
+    }
+
+    private async Task RemoveAsync(Color color)
+    {
+        colors.Remove(color);
+        if (ReferenceEquals(selected, color))
+        {
+            selected = null;
+            await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./swatch.js");
+            await module.InvokeVoidAsync("clearSwatch", preview);
+        }
+    }
+
+    public sealed class Color
+    {
+        public string Hex { get; set; } = "";
+        public int Red { get; set; }
+        public int Green { get; set; }
+        public int Blue { get; set; }
+    }
+}

@@ -1,0 +1,89 @@
+<p class="subtle">Snapshot @taken · ordered by resident memory</p>
+<p>
+    <label>Name or PID <input @ref="search" @bind="Filter" @bind:event="oninput" /></label>
+    <button @onclick="Refresh">Refresh</button>
+</p>
+@if (notice.Length > 0) { <p class="status">@notice</p> }
+<div class="list">
+    <p class="columns">@Row("PID", "Resident", "Name")</p>
+    @foreach (var proc in Matches.Skip(Page * PageSize).Take(PageSize))
+    {
+        <button class="entry" @key="proc.Id" command="show-modal" commandfor="process-details"
+                @onclick="() => Select(proc)">@Row(proc.Id.ToString(), proc.Memory, proc.Name)</button>
+    }
+    @if (Matches.Count == 0) { <p>No matching processes</p> }
+</div>
+<p>
+    <button disabled="@(Page == 0)" @onclick="() => first = (Page - 1) * PageSize">Previous</button>
+    <span>@(Page + 1)/@PageCount · @Matches.Count processes</span>
+    <button disabled="@(Page + 1 == PageCount)" @onclick="() => first = (Page + 1) * PageSize">Next</button>
+</p>
+@if (Active)
+{
+    <dialog id="process-details">
+        <h1>@selected?.Name</h1>
+        <p>PID @selected?.Id · @selected?.Memory resident</p>
+        <p>Started @(selected?.Started?.ToLocalTime().ToString("g") ?? "unavailable")</p>
+        <button commandfor="process-details" command="close" autofocus>Close</button>
+        @if (confirm)
+        {
+            <p class="status">Force stop @selected?.Name (PID @selected?.Id)?</p>
+            <button commandfor="process-details" command="close">Cancel</button>
+            <button class="danger" commandfor="process-details" command="close" @onclick="Stop">Confirm force stop</button>
+        }
+        else if (selected?.CanStop == true)
+        {
+            <button class="danger" @onclick="() => confirm = true">Force stop…</button>
+        }
+    </dialog>
+}
+
+@code {
+    public static DesktopApp Registration { get; } = DesktopApp.Create<Processes>("processes", "Processes", ConsoleKey.F2, "┌─────┐\n│▁▃▆▂▅│\n└──┬──┘");
+
+    [CascadingParameter] public AppWindow Window { get; set; }
+    private bool Active => Window.Active;
+    private int PageSize => Math.Clamp(Window.Bounds.Height - (Window.Columns < 65 ? 10 : 8), 1, 50);
+    private static string Row(string pid, string memory, string name) => $"{pid,-8}{memory,-12}{name}";
+    private ElementReference search;
+    private bool wasActive, focusSearch;
+    protected override void OnParametersSet()
+    {
+        focusSearch = Active && !wasActive;
+        wasActive = Active;
+    }
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!focusSearch) return;
+        focusSearch = false;
+        await search.FocusAsync();
+    }
+    private List<ProcessEntry> all = [], Matches = [];
+    private string filter = "", notice = "", taken = "";
+    private int first;
+    private ProcessEntry? selected;
+    private bool confirm;
+    private string Filter { get => filter; set { filter = value; first = 0; ApplyFilter(); } }
+    private int PageCount => Math.Max(1, (Matches.Count + PageSize - 1) / PageSize);
+    private int Page => Math.Min(first / PageSize, PageCount - 1);
+    protected override void OnInitialized() => Refresh();
+    private void Select(ProcessEntry proc) { selected = proc; confirm = false; }
+    private void Refresh()
+    {
+        all = ProcessEntry.Snapshot();
+        taken = DateTime.Now.ToString("HH:mm:ss");
+        notice = "";
+        ApplyFilter();
+    }
+    private void ApplyFilter() => Matches = int.TryParse(filter, out var pid)
+        ? all.Where(p => p.Id == pid).ToList()
+        : all.Where(p => p.Name.Contains(filter, StringComparison.OrdinalIgnoreCase)).ToList();
+    private void Stop()
+    {
+        if (!confirm || selected is null) return;
+        confirm = false;
+        var outcome = selected.Stop();
+        Refresh();
+        notice = outcome;
+    }
+}

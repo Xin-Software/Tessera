@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../../src/Tessera.Blazor/Tessera.Blazor.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="MudBlazor" Version="9.14.0" GeneratePathProperty="true" />
+    <None Include="$(PkgMudBlazor)/staticwebassets/MudBlazor.min.css" Link="MudBlazor.min.css" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(PkgMudBlazor)/staticwebassets/MudBlazor.min.js" Link="MudBlazor.min.js" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
