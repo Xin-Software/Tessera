@@ -1,12 +1,12 @@
 export function paintSwatch(field, preview) {
-    const color = paintColor(field.value.trim(), preview);
+    const color = paintColor(field.value, preview);
     field.focus();
     if (color) field.value = "";
     return color;
 }
 
 export function paintColor(value, preview) {
-    const digits = value.replace(/^#/, "");
+    const digits = value.trim().replace(/^#/, "");
     if (!/^(?:[\da-f]{3}|[\da-f]{6})$/i.test(digits)) return null;
 
     const hex = (digits.length === 3
