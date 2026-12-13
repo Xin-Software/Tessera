@@ -20,3 +20,13 @@ Select its Remove button to remove it.
 Removing the selected color clears the preview.
 The palette stays in memory until the application exits.
 Press Escape to exit.
+
+## JavaScript tests
+
+Run the swatch tests from the repository root with Node.js 24 or later:
+
+```sh
+node --test examples/Tessera.Examples.JSInterop/swatch.test.mjs
+```
+
+These tests do not start the .NET example.
