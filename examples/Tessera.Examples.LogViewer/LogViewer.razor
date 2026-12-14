@@ -29,6 +29,7 @@
     private IEnumerable<Entry> MatchingEntries => entries.Where(e =>
         (severity == "All" || e.Severity == severity) &&
         e.Message.Contains(filter, StringComparison.OrdinalIgnoreCase));
+    private int LastPageOffset => Math.Max(0, MatchingEntries.Count() - 1) / PageSize * PageSize;
     private IEnumerable<Entry> VisibleEntries => MatchingEntries.Reverse().Skip(offset).Take(PageSize);
 
     protected override void OnInitialized()
@@ -58,7 +59,7 @@
         };
         entries.Add(new Entry(count, level, message));
         if (entries.Count > HistoryLimit) entries.RemoveAt(0);
-        offset = Math.Min(offset, Math.Max(0, MatchingEntries.Count() - PageSize));
+        offset = Math.Min(offset, LastPageOffset);
     }
 
     private void NextSeverity()
@@ -68,7 +69,7 @@
     }
 
     private void FilterChanged(ChangeEventArgs args) { filter = args.Value?.ToString() ?? ""; offset = 0; }
-    private void Older() => offset = Math.Min(offset + PageSize, Math.Max(0, MatchingEntries.Count() - PageSize));
+    private void Older() => offset = Math.Min(offset + PageSize, LastPageOffset);
     private void Newer() => offset = Math.Max(0, offset - PageSize);
     public void Dispose() { stopped.Cancel(); stopped.Dispose(); }
     private sealed record Entry(int Number, string Severity, string Message);
