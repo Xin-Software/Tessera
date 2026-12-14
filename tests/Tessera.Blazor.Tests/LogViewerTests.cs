@@ -64,6 +64,34 @@ public sealed class LogViewerTests
         Assert.Contains("101 Warning: Queue growing", await Screen(session));
     }
 
+    [Fact]
+    public async Task PartialOldestPageDoesNotRepeatNewerEntries()
+    {
+        var parameters = ParameterView.FromDictionary(new Dictionary<string, object?> { ["AutomaticGeneration"] = false });
+        await using var session = await TesseraBlazorSession.OpenAsync<LogViewer>(80, 24, parameters: parameters);
+        await Key(session, ConsoleKey.Tab); // Generate
+        for (var i = 0; i < 5; i++) await Key(session, ConsoleKey.Enter, '\r');
+        var newest = await Screen(session);
+        Assert.Contains("2 Warning: Queue growing", newest);
+        Assert.DoesNotContain("1 Info: Request completed", newest);
+
+        await Key(session, ConsoleKey.Tab); // Severity
+        await Key(session, ConsoleKey.Tab); // Text
+        await Key(session, ConsoleKey.Tab); // Older
+        await Key(session, ConsoleKey.Enter, '\r');
+        var oldest = await Screen(session);
+        Assert.Contains("1 Info: Request completed", oldest);
+        Assert.DoesNotContain("2 Warning: Queue growing", oldest);
+        Assert.DoesNotContain("3 Error: Connection failed", oldest);
+        Assert.DoesNotContain("4 Info: Request completed", oldest);
+
+        await Key(session, ConsoleKey.Tab); // Newer
+        await Key(session, ConsoleKey.Enter, '\r');
+        newest = await Screen(session);
+        Assert.Contains("5 Warning: Queue growing", newest);
+        Assert.DoesNotContain("1 Info: Request completed", newest);
+    }
+
     private static Task<bool> Key(TesseraBlazorSession session, ConsoleKey key, char c = '\0') =>
         session.HandleKeyAsync(new KeyPressEvent(key, c, 0));
 
