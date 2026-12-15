@@ -36,6 +36,21 @@ public sealed class DashboardTests
     }
 
 
+    [Fact]
+    public async Task ChartKeepsTheEightMostRecentReadings()
+    {
+        var source = new ManualMeasurements();
+        await using var app = await TesseraBlazorSession.OpenAsync<Dashboard>(80, 24,
+            services => services.AddSingleton<IMeasurementSource>(source));
+
+        for (var temperature = 21; temperature <= 31; temperature++)
+            source.Publish(temperature, 50);
+
+        var screen = await Screen(app);
+        var history = Assert.Single(screen.Split('\n').Select(line => line.Trim()),
+            line => line.StartsWith("History:", StringComparison.Ordinal));
+        Assert.Equal("History: 24 25 26 27 28 29 30 31", history);
+    }
 
     private sealed class ManualMeasurements : IMeasurementSource
     {
