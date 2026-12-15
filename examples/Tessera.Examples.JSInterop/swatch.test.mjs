@@ -46,6 +46,20 @@ test("keeps invalid input available for correction without clearing the preview"
     }
 });
 
+test("chooses readable text for saturated colors and near the contrast crossover", () => {
+    for (const [hex, ink] of [
+        ["#FF0000", "black"],
+        ["#008000", "white"],
+        ["#0000FF", "white"],
+        ["#757575", "white"],
+        ["#777777", "black"],
+    ]) {
+        const preview = createPreview();
+        paintColor(hex, preview);
+        assert.equal(preview.style, `background-color: ${hex}; color: ${ink}`, hex);
+    }
+});
+
 test("clears the preview without keeping the previous text colour", () => {
     const preview = createPreview();
     paintColor("fff", preview);
