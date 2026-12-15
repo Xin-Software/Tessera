@@ -92,6 +92,33 @@ public sealed class ExplorerTests
     }
 
     [Fact]
+    public async Task RefreshUpdatesEntriesWithoutClearingTheFilter()
+    {
+        var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+        Directory.CreateDirectory(root);
+        try
+        {
+            var oldFile = Path.Combine(root, "report-old.txt");
+            File.WriteAllText(oldFile, "");
+            File.WriteAllText(Path.Combine(root, "notes.txt"), "");
+            var explorer = new Explorer(root, 60, 10);
+            await explorer.DispatchAsync(new QueuedEvent(new KeyPressEvent(ConsoleKey.R, 'r', 0)));
+            Assert.Contains("> [F] report-old.txt", explorer.Render().ToString());
+
+            File.Delete(oldFile);
+            File.WriteAllText(Path.Combine(root, "report-new.txt"), "");
+            await explorer.DispatchAsync(new QueuedEvent(new KeyPressEvent(ConsoleKey.R, '\0', ConsoleModifiers.Control)));
+
+            var refreshed = explorer.Render().ToString();
+            Assert.Contains("FILTER  [ r_ ]", refreshed);
+            Assert.Contains("> [F] report-new.txt", refreshed);
+            Assert.DoesNotContain("report-old.txt", refreshed);
+            Assert.DoesNotContain("notes.txt", refreshed);
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
     public async Task FailedReadKeepsDirectoryAndRefreshRecovers()
     {
         var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
