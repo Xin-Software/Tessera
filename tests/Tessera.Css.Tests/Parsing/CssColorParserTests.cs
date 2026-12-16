@@ -14,6 +14,9 @@ public sealed class CssColorParserTests
     [InlineData("#1aB4", 17, 170, 187, 68)]
     [InlineData("#12345678 !important", 18, 52, 86, 120)]
     [InlineData("rgb(12, 34, 56)", 12, 34, 56, 255)]
+    [InlineData("rgba(12, 34, 56, 0.5)", 12, 34, 56, 128)]
+    [InlineData("rgba(10, 34, 300, 2)", 10, 34, 255, 255)]
+    [InlineData("rgba(12, 34, 56, 0)", 12, 34, 56, 0)]
     public void TryParse_ReturnsExactColor(string input, byte red, byte green, byte blue, byte alpha)
     {
         Assert.True(CssColorParser.TryParse(input, out var color));
