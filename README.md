@@ -97,7 +97,7 @@ Use `Tessera.Core` to build a terminal UI directly with nodes, layout, and canva
 dotnet build Tessera.slnx -c Release
 ```
 
-The solution contains the modular renderer, drivers, demos, and examples. The original host in `src/Tessera/` and its .NET 9 tests remain as refactoring references.
+The solution contains the modular renderer, drivers, demos, and examples.
 
 
 <span>&nbsp;</span>
