@@ -58,3 +58,11 @@ Use Tab to move focus. Esc exits. Use `--text` for a plain-text snapshot. Redire
 ```sh
 echo '<h1>Hello, Tessera</h1>' | dotnet run --project demos/Tessera.Examples.HtmlAnsiTerminal -- -
 ```
+
+## Matrix rain
+
+The Matrix demo draws falling columns of letters and digits directly into a `CellBuffer` and presents each frame with `AnsiTerminalDriver`, without HTML. It adapts to the terminal size. Press Ctrl+C to exit.
+
+```sh
+dotnet run --project demos/Tessera.Demos.Matrix
+```
