@@ -8,4 +8,9 @@ Record the conventions that apply to changes in this repository.
 
 ## Verification
 
-<!-- List the build, test, lint, and formatting commands contributors should run. -->
+Build and test the solution from the repository root with the .NET 10 SDK:
+
+```sh
+dotnet build Tessera.slnx -c Release
+dotnet test Tessera.slnx -c Release
+```
