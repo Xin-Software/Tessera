@@ -24,7 +24,7 @@ internal static class TextFileEncoding
             else
             {
                 // A preview may end inside a multibyte character. Leave the incomplete suffix in the decoder.
-                var chars = new char[content.Length];
+                var chars = new char[encoding.GetMaxCharCount(content.Length)];
                 int used = encoding.GetDecoder().GetChars(content, chars, flush: false);
                 text = new string(chars, 0, used);
             }
