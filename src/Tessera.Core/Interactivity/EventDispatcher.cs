@@ -85,12 +85,17 @@ public sealed class EventDispatcher
     private async ValueTask DispatchToAllWithHandlerAsync<TEvent>(TEvent ev, Node root, CancellationToken cancellationToken)
         where TEvent : notnull
     {
+        if (root.IsNone || !root.IsAlive)
+            return;
+
         var queue = new Queue<Node>();
         queue.Enqueue(root);
 
         while (queue.Count > 0)
         {
             var node = queue.Dequeue();
+            if (node.IsNone || !node.IsAlive)
+                continue;
 
             if (node.TryGet<EventHandlerList<TEvent>>(out var list))
             {
@@ -98,6 +103,10 @@ public sealed class EventDispatcher
                 if (stop)
                     return; // stop entire traversal if handler requested it
             }
+
+            // A handler can destroy this node. Children calls RequireAlive().
+            if (!node.IsAlive)
+                continue;
 
             foreach (var child in node.Children)
                 queue.Enqueue(child);
@@ -116,6 +125,10 @@ public sealed class EventDispatcher
                 if (stop)
                     return;
             }
+
+            // Parent calls RequireAlive(). Stop when a handler destroyed this node.
+            if (!current.IsAlive)
+                return;
 
             current = current.Parent;
         }
