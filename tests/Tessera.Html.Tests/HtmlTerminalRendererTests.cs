@@ -110,4 +110,40 @@ public sealed class HtmlTerminalRendererTests
             directory.Delete(true);
         }
     }
+
+    [Fact]
+    public async Task FileRenderingIgnoresNonLocalStylesheetUri()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            var path = Path.Combine(directory.FullName, "sample.html");
+            await File.WriteAllTextAsync(path, "<link rel='stylesheet' href='file://example.invalid/theme.css'><body style='margin:0'><div style='color:#112233'>Hi</div>");
+            var frame = await _renderer.RenderFileAsync(path, 8, 2);
+            Assert.Equal("Hi", Row(frame, 0));
+            Assert.Equal(new RgbaColor(0x11, 0x22, 0x33), frame[0, 0].Foreground);
+        }
+        finally
+        {
+            directory.Delete(true);
+        }
+    }
+
+    [Fact]
+    public async Task FileRenderingIgnoresMalformedStylesheetUri()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            var path = Path.Combine(directory.FullName, "sample.html");
+            await File.WriteAllTextAsync(path, "<link rel='stylesheet' href='file://['><body style='margin:0'><div style='color:#112233'>Hi</div>");
+            var frame = await _renderer.RenderFileAsync(path, 8, 2);
+            Assert.Equal("Hi", Row(frame, 0));
+            Assert.Equal(new RgbaColor(0x11, 0x22, 0x33), frame[0, 0].Foreground);
+        }
+        finally
+        {
+            directory.Delete(true);
+        }
+    }
 }

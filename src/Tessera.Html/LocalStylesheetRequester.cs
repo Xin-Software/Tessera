@@ -10,7 +10,8 @@ internal sealed class LocalStylesheetRequester : BaseRequester
     protected override Task<IResponse?> PerformRequestAsync(Request request, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var path = new Uri(request.Address.Href).LocalPath;
+        if (!Uri.TryCreate(request.Address.Href, UriKind.Absolute, out var uri) || !uri.IsFile || uri.Host.Length > 0)
+            return Task.FromResult<IResponse?>(null);
         try
         {
             return Task.FromResult<IResponse?>(new DefaultResponse
@@ -18,10 +19,10 @@ internal sealed class LocalStylesheetRequester : BaseRequester
                 Address = request.Address,
                 StatusCode = HttpStatusCode.OK,
                 Headers = { [HeaderNames.ContentType] = "text/css" },
-                Content = File.OpenRead(path)
+                Content = File.OpenRead(uri.LocalPath)
             });
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
             return Task.FromResult<IResponse?>(null);
         }
