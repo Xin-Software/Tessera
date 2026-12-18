@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Tessera.Core.Interactivity.Events;
 using Tessera.Demo.Desktui;
+using Tessera.Demo.Desktui.Apps.FileManager;
 using Tessera.Desktui;
 using Xunit;
 
@@ -226,6 +227,31 @@ public sealed class DesktuiTests
             Assert.Equal(width * (height - 2), cells.Count);
             desk.FocusNext();
         }
+    }
+
+    [Fact]
+    public async Task FilePreviewDecodesAPartialFileCutInsideAMultibyteCharacter()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            // U+20AC is three UTF-8 bytes. 8192 bytes end two bytes into a character.
+            const int previewBytes = 8192;
+            const string euro = "\u20AC";
+            int completeCharacters = previewBytes / 3;
+            var path = Path.Combine(directory.FullName, "wide.txt");
+            await File.WriteAllTextAsync(path, string.Concat(Enumerable.Repeat(euro, completeCharacters + 2)), new System.Text.UTF8Encoding(false));
+            byte[] raw = await File.ReadAllBytesAsync(path);
+            Assert.True(raw.Length > previewBytes);
+            Assert.Equal([0xE2, 0x82, 0xAC], raw.AsSpan(previewBytes - 2, 3).ToArray());
+
+            var (info, text, canEdit) = await FilePreview.ReadAsync(new FileInfo(path));
+
+            Assert.True(canEdit);
+            Assert.Contains("first", info);
+            Assert.Equal(string.Concat(Enumerable.Repeat(euro, completeCharacters)), text);
+        }
+        finally { directory.Delete(true); }
     }
 
     private static async Task<string> WaitFor(TesseraBlazorSession app, string expected)

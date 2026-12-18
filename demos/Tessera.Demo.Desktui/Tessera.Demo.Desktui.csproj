@@ -9,4 +9,7 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../Tessera.Desktui/Tessera.Desktui.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Tessera.Blazor.Tests" />
+  </ItemGroup>
 </Project>
