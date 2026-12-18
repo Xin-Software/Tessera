@@ -12,7 +12,7 @@ These standalone applications teach Tessera APIs. Each application runs with the
 | [Dashboard](examples/Tessera.Examples.Dashboard/README.md) | Components, changing measurements, and a chart. | `dotnet run --project examples/Tessera.Examples.Dashboard` |
 | [Palette builder](examples/Tessera.Examples.JSInterop/README.md) | JavaScript interop and color previews. | `dotnet run --project examples/Tessera.Examples.JSInterop` |
 
-See [terminal verification](docs/examples/verification.md) for checks and limitations. The demo projects are documented in [DEMOS.md](DEMOS.md).
+See [terminal verification](docs/examples/verification.md) for checks and limitations. The demo projects are documented in [DEMOS.md](DEMOS.md). The headless performance benchmark examples ([Core performance](examples/Tessera.Examples.Performance/README.md) and [Blazor performance](examples/Tessera.Examples.BlazorPerformance/README.md)) and recorded measurements are documented in [PERFORMANCE.md](PERFORMANCE.md).
 
 ## Task manager
 
