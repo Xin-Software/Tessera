@@ -7,7 +7,7 @@ These standalone applications teach Tessera APIs. Each application runs with the
 | [Native counter](examples/Tessera.Examples.NativeCounter/README.md) | Native nodes, terminal input, and rendering. | `dotnet run --project examples/Tessera.Examples.NativeCounter` |
 | [Native file explorer](examples/Tessera.Examples.FileExplorer/README.md) | Input and resize events, with safe directory browsing. | `dotnet run --project examples/Tessera.Examples.FileExplorer` |
 | [Blazor counter](examples/Tessera.Examples.BlazorCounter/README.md) | Component state and events. | `dotnet run --project examples/Tessera.Examples.BlazorCounter` |
-| Task manager | Shared state and routed Razor views. | `dotnet run --project examples/Tessera.Examples.Blazor` |
+| [Task manager](examples/Tessera.Examples.Blazor/README.md) | Shared state and routed Razor views. | `dotnet run --project examples/Tessera.Examples.Blazor` |
 | [Log viewer](examples/Tessera.Examples.LogViewer/README.md) | Periodic updates, filters, and bounded history. | `dotnet run --project examples/Tessera.Examples.LogViewer` |
 | [Dashboard](examples/Tessera.Examples.Dashboard/README.md) | Components, changing measurements, and a chart. | `dotnet run --project examples/Tessera.Examples.Dashboard` |
 | [Palette builder](examples/Tessera.Examples.JSInterop/README.md) | JavaScript interop and color previews. | `dotnet run --project examples/Tessera.Examples.JSInterop` |
