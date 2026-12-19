@@ -26,11 +26,15 @@ public sealed class HexColorNode : ICssParsingNode<RgbaColor>
             if (token.Type != CssTokenType.Ident && token.Type != CssTokenType.Number)
                 break;
 
+            if (sb.Length + token.Value.Length > 8)
+            {
+                stream.Reset(mark);
+                result = default;
+                return false;
+            }
+
             stream.Consume();
             sb.Append(token.Value);
-
-            if (sb.Length >= 8)
-                break;
         }
 
         if (sb.Length == 0)
@@ -75,12 +79,13 @@ public sealed class HexColorNode : ICssParsingNode<RgbaColor>
                     color = default;
                     return false;
                 }
+
+                a = (byte)((a << 4) | a);
             }
 
             r = (byte)((r << 4) | r);
             g = (byte)((g << 4) | g);
             b = (byte)((b << 4) | b);
-            a = (byte)((a << 4) | a);
 
             color = new RgbaColor(r, g, b, a);
             return true;
