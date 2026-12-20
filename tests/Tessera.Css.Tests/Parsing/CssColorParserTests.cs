@@ -1,4 +1,6 @@
 using Tessera.Core.Values;
+using Tessera.Css.Models;
+using Tessera.Css.Models.Nodes.Color;
 using Tessera.Css.Parsing;
 using Xunit;
 
@@ -36,6 +38,40 @@ public sealed class CssColorParserTests
     public void TryParse_RejectsInvalidColor(string? input)
     {
         Assert.False(CssColorParser.TryParse(input, out _));
+    }
+
+    [Theory]
+    [InlineData("#12345678solid")]
+    [InlineData("#123456789")]
+    public void TryMatch_RejectsOverlongContiguousTokensAndResetsStream(string input)
+    {
+        var stream = new CssTokenStream(CssValueLexer.Tokenize(input));
+        var node = new HexColorNode();
+
+        Assert.False(node.TryMatch(stream, out var result));
+        Assert.Equal(default, result);
+        Assert.Equal(CssTokenType.Delim, stream.Peek().Type);
+        Assert.Equal("#", stream.Peek().Value);
+    }
+
+    [Fact]
+    public void TryMatch_ParsesEightDigitHexAndLeavesFollowingTokens()
+    {
+        var stream = new CssTokenStream(CssValueLexer.Tokenize("#12345678 solid"));
+        var node = new HexColorNode();
+
+        Assert.True(node.TryMatch(stream, out var color));
+        Assert.Equal(new RgbaColor(0x12, 0x34, 0x56, 0x78), color);
+        Assert.Equal(CssTokenType.Whitespace, stream.Peek().Type);
+        stream.Consume();
+        Assert.Equal(CssTokenType.Ident, stream.Peek().Type);
+        Assert.Equal("solid", stream.Peek().Value);
+    }
+
+    [Fact]
+    public void TryParse_RejectsHexLiteralWithTrailingContiguousLetters()
+    {
+        Assert.False(CssColorParser.TryParse("#12345678abc", out _));
     }
 
     [Fact]
