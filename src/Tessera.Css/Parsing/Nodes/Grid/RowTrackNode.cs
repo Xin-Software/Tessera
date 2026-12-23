@@ -45,7 +45,15 @@ public sealed class RowTrackNode : ICssParsingNode<GridTemplateRows.GridTrack>
             }
 
             // plain number: treat as a fixed track
-            result = new GridTemplateRows.FixedTrack((int)Math.Max(1, Math.Round(number)));
+            var rounded = Math.Round(number);
+            if (rounded > int.MaxValue)
+            {
+                stream.Reset(mark);
+                result = null!;
+                return false;
+            }
+
+            result = new GridTemplateRows.FixedTrack((int)Math.Max(1, rounded));
             return true;
         }
 

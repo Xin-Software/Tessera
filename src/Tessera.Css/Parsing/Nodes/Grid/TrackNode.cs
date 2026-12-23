@@ -45,7 +45,15 @@ public sealed class TrackNode : ICssParsingNode<GridTemplateColumns.GridTrack>
             }
 
             // plain number: treat as a fixed track
-            result = new GridTemplateColumns.FixedTrack((int)Math.Max(1, Math.Round(number)));
+            var rounded = Math.Round(number);
+            if (rounded > int.MaxValue)
+            {
+                stream.Reset(mark);
+                result = null!;
+                return false;
+            }
+
+            result = new GridTemplateColumns.FixedTrack((int)Math.Max(1, rounded));
             return true;
         }
 

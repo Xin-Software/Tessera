@@ -1,6 +1,7 @@
 using Tessera.Core.Values;
 using Tessera.Css;
 using Tessera.Css.Models;
+using Tessera.Css.Models.Nodes.Common;
 using Xunit;
 
 namespace Tessera.Css.Tests.Parsing;
@@ -61,5 +62,62 @@ public sealed class CssGridTemplateParserTests
     public void RowParser_RejectsInvalidTemplate(string input)
     {
         Assert.False(CssGridTemplateRowParser.TryParse(input, out _));
+    }
+
+    [Fact]
+    public void NumberNode_RejectsNonFiniteOverflowAndResetsStream()
+    {
+        var overflowingNumber = new string('9', 310);
+        var stream = new CssTokenStream(CssValueLexer.Tokenize(overflowingNumber));
+        var originalMark = stream.Mark();
+        var node = new NumberNode();
+
+        Assert.False(node.TryMatch(stream, out var result));
+        Assert.Equal(default, result);
+        Assert.Equal(originalMark, stream.Mark());
+        Assert.Equal(CssTokenType.Number, stream.Peek().Type);
+        Assert.Equal(overflowingNumber, stream.Peek().Value);
+    }
+
+    [Fact]
+    public void ColumnParser_RejectsNonFiniteNumber()
+    {
+        Assert.False(CssGridTemplateColumnParser.TryParse(new string('9', 310) + "fr", out _));
+    }
+
+    [Fact]
+    public void RowParser_RejectsNonFiniteNumber()
+    {
+        Assert.False(CssGridTemplateRowParser.TryParse(new string('9', 310) + "fr", out _));
+    }
+
+    [Theory]
+    [InlineData("2147483648")]
+    [InlineData("3000000000")]
+    public void ColumnParser_RejectsOutOfRangeFixedTrack(string input)
+    {
+        Assert.False(CssGridTemplateColumnParser.TryParse(input, out _));
+    }
+
+    [Theory]
+    [InlineData("2147483648")]
+    [InlineData("3000000000")]
+    public void RowParser_RejectsOutOfRangeFixedTrack(string input)
+    {
+        Assert.False(CssGridTemplateRowParser.TryParse(input, out _));
+    }
+
+    [Fact]
+    public void ColumnParser_AcceptsMaxIntFixedTrack()
+    {
+        Assert.True(CssGridTemplateColumnParser.TryParse("2147483647", out var tracks));
+        Assert.Equal(new GridTemplateColumns.FixedTrack(int.MaxValue), Assert.Single(tracks));
+    }
+
+    [Fact]
+    public void RowParser_AcceptsMaxIntFixedTrack()
+    {
+        Assert.True(CssGridTemplateRowParser.TryParse("2147483647", out var tracks));
+        Assert.Equal(new GridTemplateRows.FixedTrack(int.MaxValue), Assert.Single(tracks));
     }
 }

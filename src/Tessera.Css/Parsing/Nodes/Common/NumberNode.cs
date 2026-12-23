@@ -12,6 +12,13 @@ public sealed class NumberNode : ICssParsingNode<double>
         if (token.Type == CssTokenType.Number &&
             double.TryParse(token.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out result))
         {
+            if (!double.IsFinite(result))
+            {
+                stream.Reset(mark);
+                result = default;
+                return false;
+            }
+
             stream.Consume();
             return true;
         }
