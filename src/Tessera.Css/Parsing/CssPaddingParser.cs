@@ -27,11 +27,15 @@ public static class CssPaddingParser
             return false;
         }
 
-        var tokens = CssValueLexer.Tokenize(input);
+        var tokens = CssValueLexer.Tokenize(input.Trim());
         var stream = new CssTokenStream(tokens);
         var node = new PaddingNode();
 
-        return node.TryMatch(stream, out padding);
+        if (!node.TryMatch(stream, out var parsed) || stream.Peek().Type != CssTokenType.EOF)
+            return false;
+
+        padding = parsed;
+        return true;
     }
 
     /// <summary>
@@ -45,10 +49,11 @@ public static class CssPaddingParser
             return null;
         }
 
-        var tokens = CssValueLexer.Tokenize(input);
+        var tokens = CssValueLexer.Tokenize(input.Trim());
         var stream = new CssTokenStream(tokens);
         var node = new PaddingValueNode();
 
-        return node.TryMatch(stream, out var value) ? value : null;
+        return node.TryMatch(stream, out var value) && stream.Peek().Type == CssTokenType.EOF
+            ? value : null;
     }
 }

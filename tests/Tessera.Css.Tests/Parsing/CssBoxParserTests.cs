@@ -112,4 +112,89 @@ public sealed class CssBoxParserTests
         Assert.Null(CssGapParser.TryParseIndividual("wide"));
         Assert.False(CssGapParser.TryParse("wide", out _));
     }
+
+    [Theory]
+    [InlineData("1px solid red garbage")]
+    [InlineData("solid dashed")]
+    [InlineData("1 2 3 4 5")]
+    public void BorderParserRejectsTrailingTokensAndResetsResult(string input)
+    {
+        Assert.False(CssBorderParser.TryParse(input, out var border));
+        Assert.Equal(Border.None, border);
+    }
+
+    [Theory]
+    [InlineData("2px bogus")]
+    [InlineData("thick extra")]
+    public void BorderWidthParserRejectsTrailingTokens(string input)
+    {
+        Assert.Null(CssBorderParser.TryParseWidth(input));
+    }
+
+    [Theory]
+    [InlineData("solid dashed")]
+    [InlineData("dashed extra")]
+    public void BorderStyleParserRejectsTrailingTokens(string input)
+    {
+        Assert.Null(CssBorderParser.TryParseStyle(input));
+    }
+
+    [Theory]
+    [InlineData("1 2 3 4 5")]
+    [InlineData("10px bogus")]
+    public void MarginParserRejectsTrailingTokensAndResetsResult(string input)
+    {
+        Assert.False(CssMarginParser.TryParse(input, out var margin));
+        Assert.Equal(Margin.None, margin);
+    }
+
+    [Theory]
+    [InlineData("10px 20px")]
+    [InlineData("10px bogus")]
+    public void MarginIndividualParserRejectsTrailingTokens(string input)
+    {
+        Assert.Null(CssMarginParser.TryParseIndividual(input));
+    }
+
+    [Theory]
+    [InlineData("1 2 3 4 5")]
+    [InlineData("10px bogus")]
+    public void PaddingParserRejectsTrailingTokensAndResetsResult(string input)
+    {
+        Assert.False(CssPaddingParser.TryParse(input, out var padding));
+        Assert.Equal(Padding.None, padding);
+    }
+
+    [Theory]
+    [InlineData("10px 20px")]
+    [InlineData("8px bogus")]
+    public void PaddingIndividualParserRejectsTrailingTokens(string input)
+    {
+        Assert.Null(CssPaddingParser.TryParseIndividual(input));
+    }
+
+    [Fact]
+    public void BoxParsersAcceptLeadingAndTrailingWhitespace()
+    {
+        Assert.True(CssBorderParser.TryParse(" 1px solid red ", out var border));
+        Assert.Equal(LengthValue.FromUnits("px", 1), border.Top);
+        Assert.Equal(BorderStyle.Solid, border.Style);
+
+        Assert.Equal(LengthValue.FromCells(3), CssBorderParser.TryParseWidth(" thick "));
+        Assert.Equal(BorderStyle.Solid, CssBorderParser.TryParseStyle(" solid "));
+
+        Assert.True(CssMarginParser.TryParse(" 1 2 ", out var margin));
+        Assert.Equal(LengthValue.FromCells(1), margin.Top);
+        Assert.Equal(LengthValue.FromCells(2), margin.Right);
+        Assert.Equal(LengthValue.FromCells(1), margin.Bottom);
+        Assert.Equal(LengthValue.FromCells(2), margin.Left);
+        Assert.Equal(LengthValue.FromUnits("px", 8), CssMarginParser.TryParseIndividual(" 8px "));
+
+        Assert.True(CssPaddingParser.TryParse(" 1 2 ", out var padding));
+        Assert.Equal(LengthValue.FromCells(1), padding.Top);
+        Assert.Equal(LengthValue.FromCells(2), padding.Right);
+        Assert.Equal(LengthValue.FromCells(1), padding.Bottom);
+        Assert.Equal(LengthValue.FromCells(2), padding.Left);
+        Assert.Equal(LengthValue.FromUnits("px", 8), CssPaddingParser.TryParseIndividual(" 8px "));
+    }
 }

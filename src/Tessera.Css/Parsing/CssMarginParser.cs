@@ -27,11 +27,15 @@ public static class CssMarginParser
             return false;
         }
 
-        var tokens = CssValueLexer.Tokenize(input);
+        var tokens = CssValueLexer.Tokenize(input.Trim());
         var stream = new CssTokenStream(tokens);
         var node = new MarginNode();
 
-        return node.TryMatch(stream, out margin);
+        if (!node.TryMatch(stream, out var parsed) || stream.Peek().Type != CssTokenType.EOF)
+            return false;
+
+        margin = parsed;
+        return true;
     }
 
     /// <summary>
@@ -45,10 +49,11 @@ public static class CssMarginParser
             return null;
         }
 
-        var tokens = CssValueLexer.Tokenize(input);
+        var tokens = CssValueLexer.Tokenize(input.Trim());
         var stream = new CssTokenStream(tokens);
         var node = new MarginValueNode();
 
-        return node.TryMatch(stream, out var value) ? value : null;
+        return node.TryMatch(stream, out var value) && stream.Peek().Type == CssTokenType.EOF
+            ? value : null;
     }
 }
