@@ -76,7 +76,7 @@ For remote HTML, pass an `HttpClient` to `HtmlTerminalRenderer` and provide the 
 
 ## JavaScript event listeners
 
-JavaScript modules can call `addEventListener` and `removeEventListener` on `window`, `document`, and wrapped elements. Registrations accept any event name. Listeners must be functions; objects with `handleEvent` are not supported. The terminal bridge delivers `keydown`, `keyup`, `focus`, `blur`, `focusin`, and `focusout`. It does not produce mouse, pointer, touch, or resize events for JavaScript listeners.
+In `Tessera.Blazor` (see [Palette builder](EXAMPLES.md#palette-builder)), registered JavaScript modules can call `addEventListener` and `removeEventListener` on `window`, `document`, and wrapped elements. Registrations accept any event name. Listeners must be functions; objects with `handleEvent` are not supported. The terminal bridge delivers `keydown`, `keyup`, `focus`, `blur`, `focusin`, and `focusout`. It does not produce mouse, pointer, touch, or resize events for JavaScript listeners.
 
 Listeners support capture, bubbling, `once`, and `passive`. The third argument can be a capture boolean or an options object. Removal matches the event name, callback identity, and capture flag. Duplicate registrations with the same identity are ignored. `AbortSignal` is not supported. A listener exception is logged and does not stop later listeners. Registrations belong to one session and are released when that session is disposed.
 
@@ -84,8 +84,7 @@ Event callbacks receive `type`, `target`, `currentTarget`, `defaultPrevented`, `
 
 Each terminal key press emits `keydown`, performs its default action unless canceled, and then emits an immediate synthetic `keyup`. The release event is emitted even when `keydown` is canceled. It targets the current focus after the default action, or the document body when focus is absent. It does not indicate a physical key release or hold duration. Terminal input does not provide those signals through `Console.ReadKey`.
 
-A headless probe of the local MudBlazor 9.14.0 experiment reached JavaScript initialization. The import then failed because `getComputedStyle` is not defined. Enter activated the button, but Space did not activate the checkbox. The stylesheet moved most controls outside the initial viewport. This probe does not establish general MudBlazor compatibility.
-
+A headless probe of the [local MudBlazor 9.14.0 experiment](experimental/Tessera.Experimental.MudBlazor/README.md) reached JavaScript initialization. The import then failed because `getComputedStyle` is not defined. Enter activated the button, but Space did not activate the checkbox. The stylesheet moved most controls outside the initial viewport. This probe does not establish general MudBlazor compatibility.
 
 ## Other APIs
 
