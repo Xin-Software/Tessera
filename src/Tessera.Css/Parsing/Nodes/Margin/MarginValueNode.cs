@@ -58,6 +58,13 @@ public sealed class MarginValueNode : ICssParsingNode<LengthValue>
         }
 
         // No units - infer as cells
+        if (Math.Truncate(number) > int.MaxValue)
+        {
+            stream.Reset(mark);
+            result = LengthValue.FromCells(0);
+            return false;
+        }
+
         result = LengthValue.FromCells((int)number);
         return true;
     }

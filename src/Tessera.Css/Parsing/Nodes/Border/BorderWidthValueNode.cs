@@ -68,6 +68,13 @@ public sealed class BorderWidthValueNode : ICssParsingNode<LengthValue>
         }
 
         // No units - infer as cells
+        if (Math.Truncate(number) > int.MaxValue)
+        {
+            stream.Reset(mark);
+            result = default;
+            return false;
+        }
+
         result = LengthValue.FromCells((int)number);
         return true;
     }
