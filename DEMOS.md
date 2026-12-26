@@ -66,3 +66,11 @@ The Matrix demo draws falling columns of letters and digits directly into a `Cel
 ```sh
 dotnet run --project demos/Tessera.Demos.Matrix
 ```
+
+## Frame loop demo
+
+`Tessera.Demos.Demo1` wires up `FrameLoop`, `FramePipeline`, dependency injection, and an `ICanvasPainter` without HTML. It animates a marker and displays live input and viewport state. Press Space to toggle animation, arrow keys to move the marker, and Esc or Q to quit.
+
+```sh
+dotnet run --project demos/Tessera.Demos.Demo1
+```
