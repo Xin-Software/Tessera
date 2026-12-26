@@ -197,4 +197,60 @@ public sealed class CssBoxParserTests
         Assert.Equal(LengthValue.FromCells(2), padding.Left);
         Assert.Equal(LengthValue.FromUnits("px", 8), CssPaddingParser.TryParseIndividual(" 8px "));
     }
+
+    [Theory]
+    [InlineData("2147483648")]
+    [InlineData("3000000000")]
+    public void BoxParsersRejectUnitlessCellCountsAboveIntMaxValue(string input)
+    {
+        Assert.False(CssMarginParser.TryParse(input, out var margin));
+        Assert.Equal(Margin.None, margin);
+        Assert.Null(CssMarginParser.TryParseIndividual(input));
+
+        Assert.False(CssPaddingParser.TryParse(input, out var padding));
+        Assert.Equal(Padding.None, padding);
+        Assert.Null(CssPaddingParser.TryParseIndividual(input));
+
+        Assert.False(CssGapParser.TryParse(input, out var gap));
+        Assert.Equal(GridGap.None, gap);
+        Assert.Null(CssGapParser.TryParseIndividual(input));
+
+        Assert.False(CssBorderParser.TryParse(input, out var border));
+        Assert.Equal(Border.None, border);
+        Assert.Null(CssBorderParser.TryParseWidth(input));
+    }
+
+    [Theory]
+    [InlineData("2147483647")]
+    [InlineData("2147483647.9")]
+    public void BoxParsersAcceptBoundaryUnitlessCellCounts(string input)
+    {
+        var expected = LengthValue.FromCells(int.MaxValue);
+
+        Assert.True(CssMarginParser.TryParse(input, out var margin));
+        Assert.Equal(expected, margin.Top);
+        Assert.Equal(expected, margin.Right);
+        Assert.Equal(expected, margin.Bottom);
+        Assert.Equal(expected, margin.Left);
+        Assert.Equal(expected, CssMarginParser.TryParseIndividual(input));
+
+        Assert.True(CssPaddingParser.TryParse(input, out var padding));
+        Assert.Equal(expected, padding.Top);
+        Assert.Equal(expected, padding.Right);
+        Assert.Equal(expected, padding.Bottom);
+        Assert.Equal(expected, padding.Left);
+        Assert.Equal(expected, CssPaddingParser.TryParseIndividual(input));
+
+        Assert.True(CssGapParser.TryParse(input, out var gap));
+        Assert.Equal(expected, gap.RowGap);
+        Assert.Equal(expected, gap.ColumnGap);
+        Assert.Equal(expected, CssGapParser.TryParseIndividual(input));
+
+        Assert.True(CssBorderParser.TryParse(input, out var border));
+        Assert.Equal(expected, border.Top);
+        Assert.Equal(expected, border.Right);
+        Assert.Equal(expected, border.Bottom);
+        Assert.Equal(expected, border.Left);
+        Assert.Equal(expected, CssBorderParser.TryParseWidth(input));
+    }
 }
