@@ -18,11 +18,15 @@ public static class CssBorderParser
         if (string.IsNullOrWhiteSpace(value))
             return false;
 
-        var tokens = CssValueLexer.Tokenize(value);
+        var tokens = CssValueLexer.Tokenize(value.Trim());
         var stream = new CssTokenStream(tokens);
         var node = new BorderNode();
 
-        return node.TryMatch(stream, out result);
+        if (!node.TryMatch(stream, out var parsed) || stream.Peek().Type != CssTokenType.EOF)
+            return false;
+
+        result = parsed;
+        return true;
     }
 
     /// <summary>
@@ -34,11 +38,12 @@ public static class CssBorderParser
         if (string.IsNullOrWhiteSpace(value))
             return null;
 
-        var tokens = CssValueLexer.Tokenize(value);
+        var tokens = CssValueLexer.Tokenize(value.Trim());
         var stream = new CssTokenStream(tokens);
         var node = new BorderWidthValueNode();
 
-        return node.TryMatch(stream, out var result) ? result : null;
+        return node.TryMatch(stream, out var result) && stream.Peek().Type == CssTokenType.EOF
+            ? result : null;
     }
 
     /// <summary>
@@ -50,10 +55,11 @@ public static class CssBorderParser
         if (string.IsNullOrWhiteSpace(value))
             return null;
 
-        var tokens = CssValueLexer.Tokenize(value);
+        var tokens = CssValueLexer.Tokenize(value.Trim());
         var stream = new CssTokenStream(tokens);
         var node = new BorderStyleValueNode();
 
-        return node.TryMatch(stream, out var result) ? result : null;
+        return node.TryMatch(stream, out var result) && stream.Peek().Type == CssTokenType.EOF
+            ? result : null;
     }
 }
