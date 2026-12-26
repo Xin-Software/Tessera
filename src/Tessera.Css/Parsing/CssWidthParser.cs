@@ -1,7 +1,5 @@
 using System.Globalization;
 using Tessera.Core.Values;
-using Tessera.Css.Models;
-using Tessera.Css.Models.Nodes.Padding;
 
 namespace Tessera.Css;
 
@@ -23,14 +21,7 @@ public static class CssWidthParser
             return true;
         }
 
-        var stream = new CssTokenStream(CssValueLexer.Tokenize(trimmed));
-        if (!new PaddingValueNode().TryMatch(stream, out var length) || stream.Peek().Type != CssTokenType.EOF)
-            return false;
-        if (length.Unit.TryGetUnit(out var unit) && unit is not ("px" or "em" or "rem"))
-            return false;
-
-        width = length;
-        return true;
+        return false;
     }
 
     private static bool TryParseCompactLength(ReadOnlySpan<char> text, out LengthValue width)
@@ -38,12 +29,17 @@ public static class CssWidthParser
         width = default;
         int unitStart = text.IndexOfAnyExcept("0123456789.");
         if (unitStart < 0) unitStart = text.Length;
-        if (!double.TryParse(text[..unitStart], NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out double value))
+        if (!double.TryParse(text[..unitStart], NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out double value)
+            || !double.IsFinite(value))
             return false;
 
         var unit = text[unitStart..];
         if (unit.IsEmpty)
+        {
+            if (Math.Truncate(value) > int.MaxValue)
+                return false;
             width = LengthValue.FromCells((int)value);
+        }
         else if (unit.SequenceEqual("%"))
             width = LengthValue.FromPercentage(value);
         else if (unit.Equals("px", StringComparison.OrdinalIgnoreCase))
