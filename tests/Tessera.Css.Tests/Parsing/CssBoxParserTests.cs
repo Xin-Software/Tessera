@@ -1,6 +1,12 @@
 using Tessera.Core.BoxModel;
 using Tessera.Core.Values;
 using Tessera.Css;
+using Tessera.Css.Models;
+using Tessera.Css.Models.Nodes;
+using Tessera.Css.Models.Nodes.Border;
+using Tessera.Css.Models.Nodes.Grid;
+using Tessera.Css.Models.Nodes.Margin;
+using Tessera.Css.Models.Nodes.Padding;
 using Tessera.Css.Parsing;
 using Xunit;
 
@@ -196,6 +202,88 @@ public sealed class CssBoxParserTests
         Assert.Equal(LengthValue.FromCells(1), padding.Bottom);
         Assert.Equal(LengthValue.FromCells(2), padding.Left);
         Assert.Equal(LengthValue.FromUnits("px", 8), CssPaddingParser.TryParseIndividual(" 8px "));
+    }
+
+    [Fact]
+    public void BoxLengthsPreserveUnitsAndOnlyLimitUnitlessCells()
+    {
+        AssertBoxLength("3.9", LengthValue.FromCells(3));
+        AssertBoxLength("125%", LengthValue.FromPercentage(100));
+        AssertBoxLength("2.5VH", LengthValue.FromUnits("vh", 2.5));
+        AssertBoxLength("2147483648PX", LengthValue.FromUnits("px", 2147483648d));
+        AssertBoxLength(new string('9', 310) + "px", null);
+        AssertBoxLength("2 px", null);
+    }
+
+    private static void AssertBoxLength(string input, LengthValue? expected)
+    {
+        Assert.Equal(expected, CssMarginParser.TryParseIndividual(input));
+        Assert.Equal(expected, CssPaddingParser.TryParseIndividual(input));
+        Assert.Equal(expected, CssGapParser.TryParseIndividual(input));
+        Assert.Equal(expected, CssBorderParser.TryParseWidth(input));
+    }
+
+    [Fact]
+    public void BoxKeywordsRemainSpecificToTheirProperties()
+    {
+        Assert.Equal(LengthValue.Auto, CssMarginParser.TryParseIndividual("AuTo"));
+        Assert.Null(CssPaddingParser.TryParseIndividual("auto"));
+        Assert.Null(CssGapParser.TryParseIndividual("auto"));
+        Assert.Null(CssBorderParser.TryParseWidth("auto"));
+
+        Assert.Equal(LengthValue.FromCells(2), CssBorderParser.TryParseWidth("MeDiUm"));
+        Assert.Null(CssMarginParser.TryParseIndividual("medium"));
+        Assert.Null(CssPaddingParser.TryParseIndividual("medium"));
+        Assert.Null(CssGapParser.TryParseIndividual("medium"));
+    }
+
+    [Fact]
+    public void BoxLengthsRestoreTheTokenPositionOnOverflow()
+    {
+        ICssParsingNode<LengthValue>[] nodes =
+            [new MarginValueNode(), new PaddingValueNode(), new GapValueNode(), new BorderWidthValueNode()];
+        foreach (var node in nodes)
+        {
+            var stream = new CssTokenStream(CssValueLexer.Tokenize("1 2147483648"));
+            stream.Consume();
+            if (node is BorderWidthValueNode)
+                stream.Consume();
+
+            var mark = stream.Mark();
+            Assert.False(node.TryMatch(stream, out var value));
+            Assert.Equal(LengthValue.None, value);
+            Assert.Equal(mark, stream.Mark());
+        }
+    }
+
+    [Fact]
+    public void SpacingValuesConsumeLeadingWhitespaceAndLeaveTheNextValue()
+    {
+        ICssParsingNode<LengthValue>[] nodes =
+            [new MarginValueNode(), new PaddingValueNode(), new GapValueNode()];
+        foreach (var node in nodes)
+        {
+            var stream = new CssTokenStream(CssValueLexer.Tokenize(" 2px 3"));
+            Assert.True(node.TryMatch(stream, out var length));
+            Assert.Equal(LengthValue.FromUnits("px", 2), length);
+            Assert.Equal(CssTokenType.Whitespace, stream.Peek().Type);
+            Assert.Equal("3", stream.Peek(1).Value);
+        }
+    }
+
+    [Fact]
+    public void BorderWidthLeavesWhitespaceAndStyleForTheBorderParser()
+    {
+        var stream = new CssTokenStream(CssValueLexer.Tokenize(" 2px solid"));
+        var node = new BorderWidthValueNode();
+        Assert.False(node.TryMatch(stream, out _));
+        Assert.Equal(0, stream.Mark());
+
+        stream.SkipWhitespace();
+        Assert.True(node.TryMatch(stream, out var width));
+        Assert.Equal(LengthValue.FromUnits("px", 2), width);
+        Assert.Equal(CssTokenType.Whitespace, stream.Peek().Type);
+        Assert.Equal("solid", stream.Peek(1).Value);
     }
 
     [Theory]

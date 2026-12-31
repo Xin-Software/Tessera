@@ -1,4 +1,5 @@
 using Tessera.Core.Values;
+using Tessera.Css.Models.Nodes.Common;
 
 namespace Tessera.Css.Models.Nodes.Grid;
 
@@ -8,10 +9,6 @@ namespace Tessera.Css.Models.Nodes.Grid;
 /// </summary>
 public sealed class GapValueNode : ICssParsingNode<LengthValue>
 {
-    private readonly Padding.PaddingValueNode _length = new();
-
     public bool TryMatch(CssTokenStream stream, out LengthValue result)
-    {
-        return _length.TryMatch(stream, out result);
-    }
+        => BoxLength.TryMatchAfterWhitespace(stream, out result);
 }
