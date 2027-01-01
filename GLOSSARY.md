@@ -19,6 +19,9 @@ A conditional change to a node's base properties. The condition can depend on no
 **Layout box**:
 The space assigned to a node during layout. Its content bounds define the area available inside the border and padding.
 
+**Grid track**:
+A grid track is one row or column of a grid. Its size can use a cell count, a length, a fraction or automatic sizing.
+
 **Measure**:
 The layout phase that determines how much space content needs under size constraints.
 
