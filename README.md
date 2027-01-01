@@ -4,7 +4,8 @@ Tessera renders HTML and CSS as cells in a terminal. It gives .NET applications 
 
 Use Tessera when you need a terminal interface built from familiar web content. You can render an HTML document, keep its DOM alive, handle keyboard input, resize the view, or build a native terminal UI with Tessera.Core.
 
-## Preface
+## Status
+
 ⚠️ This project is in active development. Some features may be incomplete or change without notice.
 
 ## Why Tessera
