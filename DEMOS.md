@@ -34,7 +34,7 @@ dotnet run --project demos/Tessera.Examples.Browser
 dotnet run --project demos/Tessera.Examples.Browser -- https://example.org/
 ```
 
-Use Ctrl+L or F2 to enter an address. Tab moves focus. Enter follows links and submits forms. Alt+Left and Alt+Right navigate history. F5 reloads. Esc quits.
+Use Ctrl+L or F2 to enter an address. Tab moves focus. Enter follows links and submits forms. Alt+Left or F7 goes back in history. Alt+Right or F8 goes forward. F5 reloads. Esc quits.
 
 The browser retains the current DOM through edits, scrolling, resizing, and same-page jumps. It loads linked HTTP(S) stylesheets and local stylesheets. GET forms navigate to their action URL. POST and JavaScript actions are outside this demo's scope.
 
